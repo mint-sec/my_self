@@ -1,0 +1,1370 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>链接风险分析助手</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233277c8' stroke-width='2'%3E%3Cpath d='M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z'/%3E%3C/svg%3E">
+<script src="/frontend/vendor/jsQR.min.js"></script>
+<style>
+:root {
+  --bg: #f4f8fc;
+  --card: #ffffff;
+  --primary: #3277c8;
+  --primary-deep: #2a66aa;
+  --primary-soft: #e3eef9;
+  --border: #dbe7f3;
+  --text: #243447;
+  --text-2: #5c6f85;
+  --text-3: #8a97a8;
+  --malicious: #cf4048;  --malicious-bg: #fdf0f1;  --malicious-bd: #f3c9cc;
+  --suspicious: #c97f18; --suspicious-bg: #fdf6e9; --suspicious-bd: #f0dcb3;
+  --ok: #2c9c6d;         --ok-bg: #ecf8f2;        --ok-bd: #bfe5d2;
+  --unknown: #76839a;    --unknown-bg: #f2f4f8;   --unknown-bd: #d8dee8;
+  --failed: #7468c9;     --failed-bg: #f2effc;    --failed-bd: #d5cef0;
+  --radius: 10px;
+  --mono: ui-monospace, Consolas, "Courier New", monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 15px; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  line-height: 1.6;
+  min-height: 100vh;
+  display: flex; flex-direction: column;
+}
+.wrap { width: 100%; max-width: 880px; margin: 0 auto; padding: 16px 14px 40px; }
+
+/* ---------- 头部 ---------- */
+header.top { display: flex; align-items: center; gap: 10px; padding: 14px 2px 10px; flex-wrap: wrap; }
+.logo { width: 34px; height: 34px; color: var(--primary); flex: none; }
+h1 { font-size: 1.18rem; font-weight: 700; letter-spacing: .5px; }
+h1 small { display: block; font-size: .72rem; font-weight: 400; color: var(--text-3); letter-spacing: 0; }
+.health {
+  margin-left: auto; display: inline-flex; align-items: center; gap: 6px;
+  font-size: .72rem; color: var(--text-2); background: var(--card);
+  border: 1px solid var(--border); border-radius: 999px; padding: 3px 10px;
+}
+.health .dot { width: 8px; height: 8px; border-radius: 50%; background: #b6c3d4; }
+.health .dot.on { background: var(--ok); }
+.health .dot.warn { background: var(--suspicious); }
+
+/* ---------- 卡片 ---------- */
+.card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 14px 16px; margin-bottom: 12px;
+  box-shadow: 0 1px 2px rgba(36, 74, 116, .04);
+}
+.card h2 { font-size: .95rem; display: flex; align-items: center; gap: 7px; margin-bottom: 10px; color: var(--text); }
+.card h2 svg { width: 17px; height: 17px; color: var(--primary); flex: none; }
+
+/* ---------- 输入区 ---------- */
+  .input-row {
+    display: flex; gap: 8px; flex-wrap: wrap;
+  }
+  .input-row input[type="text"] {
+    flex: 1 1 260px; min-width: 0;
+  }
+  .deep-scan-row {
+    display: flex; align-items: center; gap: 6px; margin-top: 9px;
+    font-size: .78rem; color: var(--text-2);
+    user-select: none; cursor: pointer;
+  }
+  .deep-scan-row input[type="checkbox"] {
+    width: 14px; height: 14px; accent-color: var(--primary);
+    cursor: pointer; margin: 0;
+  }
+  .deep-scan-row .ds-hint {
+    color: var(--text-3); font-size: .68rem;
+  }
+
+  /* ---------- 认证模式（V5） ---------- */
+  .auth-area { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  .user-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: .72rem; padding: 3px 10px; border-radius: 999px;
+    background: var(--primary-soft); color: var(--primary-deep);
+    border: 1px solid var(--primary-soft);
+    max-width: 200px;
+  }
+  .user-chip b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mode-badge {
+    font-size: .62rem; padding: 1px 7px; border-radius: 999px;
+    background: #fff; color: var(--primary-deep);
+  }
+  .mode-badge.byo { background: var(--ok-bg); color: var(--ok); }
+  /* 管理后台入口（仅管理员可见；主色强调与普通 ghost 按钮区分） */
+  .admin-entry {
+    color: var(--primary-deep) !important;
+    border-color: var(--primary) !important;
+    background: var(--primary-soft) !important;
+    font-weight: 600;
+  }
+  .admin-entry:hover { background: var(--primary) !important; color: #fff !important; }
+  .admin-entry svg { width: 13px; height: 13px; }
+  .auth-form { display: flex; flex-direction: column; gap: 9px; margin-top: 10px; }
+  .auth-form label { font-size: .74rem; color: var(--text-2); display: block; margin-bottom: 3px; }
+  .auth-form input {
+    width: 100%; padding: 8px 10px; border: 1px solid var(--border);
+    border-radius: 8px; font-size: .84rem; outline: none;
+  }
+  .auth-form input:focus { border-color: var(--primary); }
+  .auth-tabs { display: flex; gap: 6px; margin-bottom: 4px; }
+  .auth-tabs button {
+    flex: 1; padding: 7px 0; border: 1px solid var(--border); background: #fff;
+    border-radius: 8px; cursor: pointer; font-size: .8rem; color: var(--text-2);
+  }
+  .auth-tabs button.on { background: var(--primary-soft); color: var(--primary-deep); border-color: var(--primary); }
+  .auth-err { color: var(--failed); font-size: .74rem; min-height: 1em; }
+  .auth-note { font-size: .68rem; color: var(--text-3); }
+  .quota-bar {
+    display: flex; align-items: center; gap: 8px; font-size: .7rem;
+    padding: 7px 10px; background: var(--primary-soft);
+    border-radius: 8px; margin-bottom: 8px; color: var(--text-2);
+  }
+  .quota-bar .qb-track { flex: 1; height: 5px; background: #fff; border-radius: 999px; overflow: hidden; }
+  .quota-bar .qb-fill { height: 100%; background: var(--primary); border-radius: 999px; }
+#url-input {
+  flex: 1 1 300px; min-width: 0; padding: 10px 12px; font-size: .95rem;
+  border: 1.5px solid var(--border); border-radius: 8px; outline: none;
+  font-family: var(--mono); color: var(--text); background: #fbfdff; transition: border-color .15s;
+}
+#url-input:focus { border-color: var(--primary); }
+#url-input.err { border-color: var(--malicious); }
+button {
+  border: none; border-radius: 8px; cursor: pointer; font-size: .9rem;
+  padding: 10px 18px; transition: filter .12s, opacity .12s; font-family: inherit;
+}
+button:disabled { opacity: .55; cursor: not-allowed; }
+.btn-primary { background: var(--primary); color: #fff; font-weight: 600; }
+.btn-primary:hover:not(:disabled) { filter: brightness(1.07); }
+.btn-ghost {
+  background: var(--card); color: var(--primary); border: 1px solid var(--border);
+  padding: 9px 14px;
+}
+.btn-ghost:hover:not(:disabled) { background: var(--primary-soft); }
+.privacy-line {
+  display: flex; gap: 6px; align-items: flex-start; margin-top: 9px;
+  font-size: .74rem; color: var(--text-3); line-height: 1.5;
+}
+.privacy-line svg { width: 13px; height: 13px; flex: none; margin-top: 2px; }
+.examples { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; align-items: center; }
+.examples span.label { font-size: .74rem; color: var(--text-3); margin-right: 2px; }
+.chip {
+  font-size: .74rem; padding: 4px 10px; border-radius: 999px; cursor: pointer;
+  background: var(--primary-soft); color: var(--primary-deep); border: 1px solid #cfe1f4;
+}
+.chip:hover { filter: brightness(.97); }
+#qr-file { display: none; }
+
+/* ---------- 加载态 ---------- */
+#loading { display: none; align-items: center; gap: 10px; color: var(--text-2); font-size: .88rem; padding: 18px 4px; }
+.spinner {
+  width: 18px; height: 18px; border: 2.5px solid var(--primary-soft);
+  border-top-color: var(--primary); border-radius: 50%; flex: none;
+  animation: spin .8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---------- 错误提示 ---------- */
+#input-error {
+  display: none; margin-top: 10px; padding: 9px 12px; border-radius: 8px;
+  background: var(--malicious-bg); border: 1px solid var(--malicious-bd);
+  color: var(--malicious); font-size: .84rem;
+}
+
+/* ---------- 报告 ---------- */
+#report { display: none; }
+.verdict-banner { border-radius: var(--radius); padding: 16px 18px; margin-bottom: 12px; border: 1.5px solid; display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
+.verdict-banner.tone-malicious { color: var(--malicious); background: var(--malicious-bg); border-color: var(--malicious-bd); }
+.verdict-banner.tone-malicious .vb-title { font-size: 1.14rem; }
+.verdict-banner.tone-malicious .big-icon { width: 34px; height: 34px; }
+.verdict-banner.tone-suspicious { color: var(--suspicious); background: var(--suspicious-bg); border-color: var(--suspicious-bd); }
+.verdict-banner.tone-ok { color: var(--ok); background: var(--ok-bg); border-color: var(--ok-bd); }
+.verdict-banner.tone-unknown { color: var(--unknown); background: var(--unknown-bg); border-color: var(--unknown-bd); }
+.verdict-banner.tone-failed { color: var(--failed); background: var(--failed-bg); border-color: var(--failed-bd); }
+.verdict-banner .big-icon { width: 30px; height: 30px; flex: none; margin-top: 3px; }
+.verdict-banner .vb-main { flex: 1 1 300px; min-width: 0; }
+.verdict-banner .vb-title { font-size: 1.06rem; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.risk-pill { font-size: .7rem; padding: 2px 9px; border-radius: 999px; background: rgba(255,255,255,.75); border: 1px solid currentColor; font-weight: 600; }
+.verdict-banner .vb-sub { font-size: .78rem; margin-top: 4px; opacity: .92; }
+.vb-meta { font-size: .72rem; margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--text-2); }
+.vb-meta .mono { font-family: var(--mono); word-break: break-all; }
+
+.caveat {
+  margin-top: 8px; font-size: .74rem; padding: 6px 10px; border-radius: 6px;
+  background: rgba(255,255,255,.6); display: inline-block;
+}
+
+/* ---------- 分级强告警卡 ---------- */
+.alert-card {
+  border-radius: var(--radius); padding: 16px 18px; margin-bottom: 12px;
+  border: 2px solid; position: relative; overflow: hidden;
+}
+.alert-card.alert-red {
+  background: linear-gradient(135deg, #fdf3f4, #fdeff0);
+  border-color: #d9454e; color: #8f2530;
+}
+.alert-card.alert-orange {
+  background: linear-gradient(135deg, #fdf8ec, #fcf5e4);
+  border-color: #c9861b; color: #7a5310;
+}
+.alert-card .alert-warning {
+  font-size: 1.12rem; font-weight: 800; line-height: 1.45;
+  display: flex; gap: 8px; align-items: flex-start;
+}
+.alert-card .alert-warning .warn-ico { font-size: 1.25rem; flex: none; line-height: 1.3; }
+.alert-card.alert-red .alert-warning::after {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px;
+  background: #d9454e;
+}
+.alert-card.alert-orange .alert-warning::after {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px;
+  background: #c9861b;
+}
+.alert-card .alert-headline {
+  font-size: .88rem; font-weight: 600; margin-top: 6px; opacity: .95;
+}
+.alert-card .alert-risks { margin-top: 10px; }
+.alert-card .alert-risks .ar-title {
+  font-size: .78rem; font-weight: 700; margin-bottom: 4px;
+}
+.alert-card .alert-risks ul { list-style: none; }
+.alert-card .alert-risks li {
+  font-size: .82rem; padding: 4px 0 4px 22px; position: relative; line-height: 1.5;
+}
+.alert-card .alert-risks li::before {
+  content: ""; position: absolute; left: 6px; top: 12px;
+  width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: .6;
+}
+.alert-card .alert-whatif {
+  margin-top: 10px; padding: 9px 12px; border-radius: 8px;
+  background: rgba(255,255,255,.65); font-size: .8rem; line-height: 1.6;
+}
+.alert-card .alert-whatif b { display: block; font-size: .74rem; margin-bottom: 2px; }
+.alert-card .alert-remediation { margin-top: 10px; }
+.alert-card .alert-remediation .ar-title {
+  font-size: .78rem; font-weight: 700; margin-bottom: 4px;
+}
+.alert-card .alert-remediation ol { padding-left: 0; list-style: none; counter-reset: rem; }
+.alert-card .alert-remediation li {
+  counter-increment: rem; font-size: .82rem; padding: 5px 0 5px 28px; position: relative;
+  line-height: 1.5; font-weight: 600;
+}
+.alert-card .alert-remediation li::before {
+  content: counter(rem); position: absolute; left: 4px; top: 6px;
+  width: 17px; height: 17px; border-radius: 50%; background: currentColor;
+  color: #fff; font-size: .7rem; font-weight: 800;
+  display: flex; align-items: center; justify-content: center;
+}
+
+/* 证据组 */
+.ev-group { margin-bottom: 4px; }
+.ev-group-title {
+  font-size: .82rem; font-weight: 700; margin: 12px 0 6px;
+  display: flex; align-items: center; gap: 6px;
+}
+.ev-group-title svg { width: 15px; height: 15px; }
+.ev-group-title .count { font-weight: 400; opacity: .7; font-size: .72rem; }
+.ev-item {
+  border: 1px solid var(--border); border-left: 3px solid var(--border);
+  border-radius: 7px; padding: 9px 12px; margin-bottom: 6px; background: #fbfdff;
+}
+.ev-item .ev-title { font-size: .86rem; font-weight: 600; }
+.ev-item .ev-detail { font-size: .8rem; color: var(--text-2); margin-top: 2px; }
+.ev-item .ev-meta {
+  margin-top: 6px; font-size: .7rem; color: var(--text-3);
+  display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center;
+}
+.ev-item .ev-meta .src { font-family: var(--mono); background: var(--primary-soft); color: var(--primary-deep); padding: 1px 7px; border-radius: 4px; }
+.ev-item .ev-meta .obs { font-family: var(--mono); word-break: break-all; }
+.ev-item .ev-meta a { color: var(--primary); text-decoration: none; border-bottom: 1px dotted var(--primary); }
+.ev-item .ev-shot { margin-top: 8px; }
+.ev-item .ev-shot img {
+  max-width: 100%; border: 1px solid var(--border); border-radius: 7px;
+  box-shadow: 0 1px 4px rgba(36,74,116,.08); display: block;
+}
+.ev-item .ev-shot .shot-note {
+  font-size: .68rem; color: var(--text-3); margin-top: 4px; line-height: 1.5;
+}
+.ev-item .ev-shot a.shot-link { font-size: .72rem; }
+
+.cat-malicious_evidence   { border-left-color: var(--malicious);  }
+.card h2.g-malicious { color: var(--malicious); }
+.cat-suspicious_signal    { border-left-color: var(--suspicious); }
+.card h2.g-suspicious { color: var(--suspicious); }
+.cat-informational        { border-left-color: var(--unknown); }
+.card h2.g-unknown { color: var(--unknown); }
+.cat-positive             { border-left-color: var(--ok); }
+.card h2.g-ok { color: var(--ok); }
+
+/* AI 解读 */
+.explanation-box {
+  background: linear-gradient(135deg, #f2f8ff, #eef5fb); border: 1px solid #d4e5f5;
+  border-radius: 8px; padding: 12px 14px; font-size: .88rem; line-height: 1.75;
+}
+.explanation-box .exp-provider {
+  display: inline-block; font-size: .68rem; color: var(--primary-deep);
+  background: #fff; border: 1px solid #cfe1f4; padding: 1px 8px; border-radius: 999px;
+  margin-bottom: 6px;
+}
+.explanation-box .exp-note { font-size: .7rem; color: var(--text-3); margin-top: 6px; }
+
+/* 未知项/行动/来源/错误 */
+ul.plain { list-style: none; }
+ul.plain li {
+  padding: 7px 10px 7px 30px; position: relative; font-size: .84rem;
+  border-bottom: 1px dashed var(--border); color: var(--text-2);
+}
+ul.plain li:last-child { border-bottom: none; }
+ul.plain li svg { width: 14px; height: 14px; position: absolute; left: 8px; top: 9px; }
+ul.actions li { color: var(--text); font-weight: 500; counter-increment: act; }
+ul.actions { counter-reset: act; }
+ul.actions li::before {
+  content: counter(act); position: absolute; left: 8px; top: 8px;
+  width: 16px; height: 16px; border-radius: 50%; background: var(--primary-soft);
+  color: var(--primary-deep); font-size: .68rem; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+}
+ul.actions li { padding-left: 34px; }
+.src-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.src-chip {
+  font-size: .72rem; padding: 4px 10px; border-radius: 6px; border: 1px solid var(--border);
+  background: #fbfdff; color: var(--text-2);
+}
+.src-chip b { color: var(--text); font-weight: 600; }
+.src-chip .st { font-size: .66rem; padding: 0 5px; border-radius: 4px; margin-left: 4px; }
+.st-ok { background: var(--ok-bg); color: var(--ok); }
+.st-skip { background: var(--primary-soft); color: var(--primary-deep); }
+.st-err { background: var(--malicious-bg); color: var(--malicious); }
+.st-warn { background: var(--suspicious-bg); color: var(--suspicious); }
+.err-item {
+  background: var(--malicious-bg); border: 1px solid var(--malicious-bd);
+  border-radius: 7px; padding: 8px 12px; margin-bottom: 6px; font-size: .8rem; color: #a33540;
+}
+.err-item b { font-family: var(--mono); font-size: .72rem; }
+.notes-box { font-size: .74rem; color: var(--text-3); }
+.notes-box div { padding: 2px 0; }
+.notes-box div::before { content: "· "; }
+
+/* ---------- 决策轨迹时间线 ---------- */
+.trace-timeline { position: relative; padding-left: 22px; }
+.trace-timeline::before {
+  content: ""; position: absolute; left: 8px; top: 6px; bottom: 6px;
+  width: 2px; background: var(--border); border-radius: 2px;
+}
+.trace-step { position: relative; padding: 7px 0 7px 8px; }
+.trace-step::before {
+  content: ""; position: absolute; left: -19px; top: 14px;
+  width: 10px; height: 10px; border-radius: 50%;
+  background: var(--card); border: 2.5px solid var(--primary);
+}
+.trace-step.t-agent::before { border-color: var(--failed); background: var(--failed-bg); }
+.trace-step.t-verdict::before { border-color: var(--ok); }
+.trace-step .ts-head {
+  display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+  font-size: .8rem; font-weight: 600; color: var(--text);
+}
+.trace-step .ts-stage {
+  font-size: .64rem; padding: 1px 8px; border-radius: 4px;
+  background: var(--primary-soft); color: var(--primary-deep); font-weight: 600;
+}
+.trace-step.t-agent .ts-stage { background: var(--failed-bg); color: var(--failed); }
+.trace-step.t-verdict .ts-stage { background: var(--ok-bg); color: var(--ok); }
+.trace-step .ts-actor { font-size: .68rem; color: var(--text-3); font-weight: 400; }
+.trace-step .ts-action { font-size: .78rem; color: var(--text-2); margin-top: 2px; }
+.trace-step .ts-obs {
+  font-size: .7rem; color: var(--text-3); margin-top: 2px;
+  font-family: var(--mono); word-break: break-all;
+  background: #f6f9fc; border-radius: 5px; padding: 3px 8px; display: inline-block;
+}
+.trace-step .ts-decision {
+  margin-top: 4px; font-size: .76rem; font-weight: 600;
+  padding: 4px 10px; border-radius: 6px; display: inline-block;
+}
+.trace-step .ts-decision.d-escalate { background: var(--primary-soft); color: var(--primary-deep); }
+.trace-step .ts-decision.d-skip { background: var(--unknown-bg); color: var(--unknown); }
+.trace-step .ts-reason {
+  margin-top: 3px; font-size: .74rem; color: var(--text-2);
+  padding-left: 16px; position: relative;
+}
+.trace-step .ts-reason::before {
+  content: "↳"; position: absolute; left: 0; color: var(--text-3);
+}
+.trace-step .ts-conf { font-size: .66rem; color: var(--text-3); margin-left: 6px; font-weight: 400; }
+
+/* ---------- 毛玻璃隐私弹窗 ---------- */
+.modal-mask {
+  position: fixed; inset: 0; background: rgba(46, 68, 95, .35);
+  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+  display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px;
+  overflow-y: auto;            /* 内容超高时遮罩层可滚（V6-2：教程全展开后关不掉的修复） */
+}
+.modal-mask.show { display: flex; }
+.modal {
+  background: rgba(255, 255, 255, .88); backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255,255,255,.9); border-radius: 14px;
+  box-shadow: 0 12px 40px rgba(30, 58, 95, .22);
+  max-width: 460px; width: 100%; padding: 20px 22px;
+  margin: auto;                /* 安全居中：低于视口时居中，超出时贴顶不裁切 */
+  max-height: calc(100vh - 32px);  /* 超高时弹窗内部滚动，底部按钮永远可达 */
+  overflow-y: auto;
+  position: relative;          /* 弹窗右上角 × 关闭按钮的定位基准 */
+}
+.modal-close-x {
+  position: absolute; top: 8px; right: 10px;
+  width: 30px; height: 30px; border-radius: 8px;
+  border: none; background: transparent; cursor: pointer;
+  color: var(--text-3); font-size: 1.15rem; line-height: 30px; text-align: center;
+  padding: 0; user-select: none;
+}
+.modal-close-x:hover { background: var(--primary-soft); color: var(--primary-deep); }
+.modal h3 { font-size: .98rem; display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+.modal h3 svg { width: 19px; height: 19px; color: var(--primary); }
+.modal p { font-size: .82rem; color: var(--text-2); margin-bottom: 8px; }
+.modal p b { color: var(--text); }
+.modal .modal-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }
+
+/* BYO Key 设置弹窗 */
+.modal.modal-wide { max-width: 520px; }
+.btn-inline { padding: 3px 12px; font-size: .72rem; margin-left: 8px; }
+.key-row { border: 1px solid var(--border); border-radius: 9px; padding: 12px 14px; margin-bottom: 10px; background: rgba(251,253,255,.8); }
+.key-row .key-head { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; flex-wrap: wrap; }
+.key-row .key-head b { font-size: .86rem; }
+.key-status { font-size: .68rem; padding: 2px 9px; border-radius: 999px; }
+.key-status.st-on { background: var(--ok-bg); color: var(--ok); }
+.key-status.st-env { background: var(--primary-soft); color: var(--primary-deep); }
+.key-status.st-off { background: var(--unknown-bg); color: var(--unknown); }
+.key-row input {
+  width: 100%; padding: 9px 11px; font-size: .84rem; font-family: var(--mono);
+  border: 1.5px solid var(--border); border-radius: 7px; outline: none; background: #fff;
+}
+.key-row input:focus { border-color: var(--primary); }
+.key-actions { display: flex; gap: 7px; margin-top: 8px; }
+.key-actions button { padding: 7px 14px; font-size: .8rem; }
+.key-hint { font-size: .7rem; color: var(--text-3); margin-top: 6px; min-height: 1em; }
+.key-hint.ok { color: var(--ok); }
+.key-hint.err { color: var(--malicious); }
+.key-note { font-size: .72rem; color: var(--suspicious); background: var(--suspicious-bg); border-radius: 6px; padding: 6px 10px; }
+
+/* 密钥免费获取教程（可折叠；V6-1 新用户引导） */
+.key-tut-toggle {
+  margin-left: auto; font-size: .7rem; color: var(--primary);
+  cursor: pointer; text-decoration: underline dotted;
+  user-select: none; white-space: nowrap;
+}
+.key-tut-toggle:hover { color: var(--primary-deep); }
+.key-tutorial {
+  margin-top: 8px; background: var(--primary-soft);
+  border: 1px dashed var(--border); border-radius: 7px; padding: 9px 12px;
+}
+.key-tutorial ol { margin: 0 0 7px 0; padding-left: 18px; font-size: .72rem; color: var(--text-2); }
+.key-tutorial li { margin-bottom: 3px; line-height: 1.5; }
+.key-tutorial li b { color: var(--primary-deep); }
+.key-tutorial .tut-link {
+  display: inline-block; font-size: .72rem; color: var(--primary-deep);
+  background: #fff; border: 1px solid var(--border); border-radius: 6px;
+  padding: 3px 10px; text-decoration: none; margin-top: 2px;
+}
+.key-tutorial .tut-link:hover { border-color: var(--primary); }
+.key-tutorial .tut-quota { font-size: .68rem; color: var(--text-3); margin-top: 6px; }
+
+footer {
+  text-align: center; font-size: .7rem; color: var(--text-3);
+  padding: 18px 10px 8px; line-height: 1.7;
+}
+@media (max-width: 520px) {
+  html { font-size: 14px; }
+  .wrap { padding: 10px 10px 30px; }
+  .health { margin-left: 0; width: 100%; justify-content: center; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <svg class="logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+    <h1>链接风险分析助手<small>粘贴可疑链接，获得有证据、可追溯的风险报告</small></h1>
+    <span class="health" id="health"><span class="dot"></span><span id="health-text">连接服务中…</span></span>
+    <span class="auth-area" id="auth-area" style="display:none">
+      <span class="user-chip" id="user-chip" style="display:none">
+        <b id="user-name"></b><span class="mode-badge" id="user-mode">体验模式</span>
+        <a href="#" id="logout-link" style="color:inherit">退出</a>
+      </span>
+      <button id="login-btn" class="btn-ghost btn-inline">登录 / 注册</button>
+    </span>
+    <a href="/admin" id="admin-btn" class="btn-ghost btn-inline admin-entry" style="display:none" title="管理后台（仅管理员可见）">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>管理后台
+    </a>
+    <button id="settings-btn" class="btn-ghost btn-inline" title="填入自己的 VirusTotal / DeepSeek API 密钥">密钥设置</button>
+  </header>
+
+  <!-- 输入 -->
+  <section class="card">
+    <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>输入要检测的链接</h2>
+    <div class="input-row">
+      <input id="url-input" type="text" placeholder="粘贴可疑链接，或整条短信原文（如：https://… / www.example.com）" autocomplete="off" spellcheck="false">
+      <button id="analyze-btn" class="btn-primary">开始检测</button>
+      <button id="qr-btn" class="btn-ghost" title="上传二维码图片，在浏览器本地解码后检测">二维码图片</button>
+      <input type="file" id="qr-file" accept="image/*">
+    </div>
+    <label class="deep-scan-row" for="deep-scan" title="勾选后跳过智能体预算权衡与白名单快速通道，查询全部可用权威源（消耗更多免费配额）">
+      <input type="checkbox" id="deep-scan">
+      <span><b>深度检测</b></span>
+      <span class="ds-hint">忽略智能体预算权衡与白名单快速通道，双权威源全查（消耗更多配额，耗时更长）</span>
+    </label>
+    <div class="privacy-line">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+      <span>本工具<b>不会打开</b>你提交的网页；检测会把链接或域名发送至 VirusTotal、urlscan.io、公共 DNS 与域名注册局查询已有情报。首次提交前会向你详细说明。</span>
+    </div>
+    <div class="examples" id="examples"><span class="label">试试示例：</span></div>
+    <div id="input-error"></div>
+  </section>
+
+  <div id="loading"><div class="spinner"></div><span id="loading-text">正在分析…</span></div>
+
+  <!-- 报告 -->
+  <section id="report"></section>
+
+  <footer>
+    本工具提供参考性风险分析，不构成“绝对安全”的保证 · 检测不打开网页、不跟踪跳转、剥离 URL 中的凭据后才查询第三方<br>
+    可疑链接风险分析智能体（比赛 MVP）· 后端 FastAPI · 情报源：本地威胁库 + VirusTotal + urlscan.io + 公共 DNS / RDAP
+  </footer>
+</div>
+
+<!-- 隐私确认弹窗（毛玻璃） -->
+<div class="modal-mask" id="privacy-modal">
+  <div class="modal">
+    <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>提交前，请了解会发生什么</h3>
+    <p>· 本工具<b>不会打开或访问</b>你提交的网页，也不会跟踪短链接跳转。</p>
+    <p>· 为了查询已有情报，检测会向以下第三方发出查询：<b>VirusTotal 与 urlscan.io</b>（发送完整链接；只查询它们数据库中已有的报告，不会提交新的扫描任务）、<b>阿里公共 DNS 与 Cloudflare DNS</b>（发送域名，判断解析与拦截状态）、<b>RDAP 域名注册局</b>（发送域名，查询注册时间）。链接中若含账号、令牌等敏感信息，系统会先剥离再查询。</p>
+    <p>· 本地会保留：查询结果缓存（用于节省免费配额）、被测域名与判定结论（用于「同域名历史检测」提示）。不保存你在页面上的表单输入。</p>
+    <div class="modal-btns">
+      <button class="btn-ghost" id="privacy-cancel">取消</button>
+      <button class="btn-primary" id="privacy-ok">我已知晓，继续检测</button>
+    </div>
+  </div>
+</div>
+
+<!-- BYO Key 设置弹窗（毛玻璃） -->
+<div class="modal-mask" id="settings-modal">
+  <div class="modal modal-wide">
+    <button class="modal-close-x" id="settings-close-x" title="关闭（Esc）" aria-label="关闭">×</button>
+    <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>检测密钥设置</h3>
+    <p style="margin-bottom:12px">填入你自己的 API 密钥后<b>立即生效</b>（无需重启）。密钥只存在本机后端数据库，页面不保存、接口不回显。留空则使用服务端 .env 已配置的密钥。三家均可免费注册——不知道怎么拿密钥？点每个密钥的「<b>如何获取？</b>」看分步教程。</p>
+    <div class="key-row">
+      <div class="key-head">
+        <b>VirusTotal API 密钥</b>
+        <span id="vt-status" class="key-status"></span>
+        <span class="key-tut-toggle" data-tut="vt-tut" title="展开免费获取分步教程">如何获取？</span>
+      </div>
+      <input type="password" id="vt-key-input" placeholder="64 位密钥（virustotal.com 免费注册）" autocomplete="off">
+      <div class="key-actions">
+        <button class="btn-primary" id="vt-save-btn">保存</button>
+        <button class="btn-ghost" id="vt-clear-btn">清除自填</button>
+      </div>
+      <div class="key-hint" id="vt-hint"></div>
+      <div class="key-tutorial" id="vt-tut" style="display:none">
+        <ol>
+          <li>打开 virustotal.com，点右上角 <b>Sign up</b> 注册（免费，支持 Google 账号一键注册）</li>
+          <li>登录后点右上角头像 → <b>API key</b>（或直接点下方链接直达）</li>
+          <li>页面「API key」一栏就是你的密钥（<b>64 位小写十六进制</b>），点击复制</li>
+          <li>回到本页粘贴保存，立即生效</li>
+        </ol>
+        <a class="tut-link" href="https://www.virustotal.com/gui/my-apikey" target="_blank" rel="noopener noreferrer">打开 VirusTotal API key 页面 ↗</a>
+        <div class="tut-quota">免费档 4 次/分钟、500 次/天 · 用于 URL 级多引擎（70+ 安全引擎聚合）信誉查询</div>
+      </div>
+    </div>
+    <div class="key-row">
+      <div class="key-head">
+        <b>urlscan.io API 密钥</b>
+        <span id="us-status" class="key-status"></span>
+        <span class="key-tut-toggle" data-tut="us-tut" title="展开免费获取分步教程">如何获取？</span>
+      </div>
+      <input type="password" id="us-key-input" placeholder="36 位密钥（urlscan.io/user/profile/ 免费注册）" autocomplete="off">
+      <div class="key-actions">
+        <button class="btn-primary" id="us-save-btn">保存</button>
+        <button class="btn-ghost" id="us-clear-btn">清除自填</button>
+      </div>
+      <div class="key-hint" id="us-hint"></div>
+      <div class="key-tutorial" id="us-tut" style="display:none">
+        <ol>
+          <li>打开 urlscan.io，点右上角 <b>Sign up</b> 注册（邮箱即可，免费）</li>
+          <li>登录后点右上角头像 → <b>API Keys</b>（或点下方链接直达个人页）</li>
+          <li>点 <b>Create / Generate API Key</b>，得到 UUID 格式密钥（形如 5af1xxxx-xxxx-…）</li>
+          <li>复制保存，回到本页粘贴</li>
+        </ol>
+        <a class="tut-link" href="https://urlscan.io/user/profile/" target="_blank" rel="noopener noreferrer">打开 urlscan.io 个人页 ↗</a>
+        <div class="tut-quota">免费档即可提交扫描查询（有频率限制）· 提供钓鱼页截图、落地页域名/IP 等页面级证据</div>
+      </div>
+    </div>
+    <div class="key-row">
+      <div class="key-head">
+        <b>DeepSeek API 密钥（选填）</b>
+        <span id="ds-status" class="key-status"></span>
+        <span class="key-tut-toggle" data-tut="ds-tut" title="展开免费获取分步教程">如何获取？</span>
+      </div>
+      <input type="password" id="ds-key-input" placeholder="sk- 开头（platform.deepseek.com）" autocomplete="off">
+      <div class="key-actions">
+        <button class="btn-primary" id="ds-save-btn">保存</button>
+        <button class="btn-ghost" id="ds-clear-btn">清除自填</button>
+      </div>
+      <div class="key-hint" id="ds-hint"></div>
+      <div class="key-tutorial" id="ds-tut" style="display:none">
+        <ol>
+          <li>打开 platform.deepseek.com，注册账号（邮箱或手机号）</li>
+          <li>登录后进入左侧 <b>API Keys</b> 页面（或点下方链接直达）</li>
+          <li>点 <b>创建 API key</b>，任意命名（如 linkguard），复制 <b>sk-</b> 开头的密钥</li>
+          <li>⚠ 密钥只在创建时完整显示一次，务必当场保存；忘了只能删除重建</li>
+          <li>回到本页粘贴保存（选填：不配则用内置模板解读，不影响核心检测）</li>
+        </ol>
+        <a class="tut-link" href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener noreferrer">打开 DeepSeek API Keys 页面 ↗</a>
+        <div class="tut-quota">按量计费 · 本项目单次检测最多几次调用、token 极少，少量余额可用很久</div>
+      </div>
+    </div>
+    <p class="key-note">⚠ 如果把本服务部署到公网，任何访问者都可能消耗你填写的密钥配额；本地演示无此风险。</p>
+    <div class="modal-btns">
+      <button class="btn-ghost" id="settings-close">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- 登录/注册弹窗（认证模式，毛玻璃） -->
+<div class="modal-mask" id="auth-modal">
+  <div class="modal">
+    <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>登录 / 注册</h3>
+    <div class="auth-tabs">
+      <button id="auth-tab-login" class="on">登录</button>
+      <button id="auth-tab-register">注册新账号</button>
+    </div>
+    <div class="auth-form">
+      <div>
+        <label>用户名</label>
+        <input id="auth-username" autocomplete="username" maxlength="30" placeholder="3~30 位字母/数字/横线/下划线">
+      </div>
+      <div>
+        <label>密码</label>
+        <input id="auth-password" type="password" autocomplete="current-password" maxlength="128" placeholder="至少 8 位">
+      </div>
+      <div class="auth-err" id="auth-err"></div>
+      <button class="btn-primary" id="auth-submit">登录</button>
+      <div class="auth-note" id="auth-note">注册即进入体验模式：平台提供每日检测额度（随时间恢复），也可以稍后在“密钥设置”里配置自己的 API 密钥（弹窗内有各密钥的免费获取教程）。</div>
+    </div>
+    <div class="modal-btns">
+      <button class="btn-ghost" id="auth-close">关闭</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var urlInput = $("url-input"), analyzeBtn = $("analyze-btn"), deepScanBox = $("deep-scan");
+  var loadingEl = $("loading"), loadingText = $("loading-text");
+  var reportEl = $("report"), inputError = $("input-error");
+  var privacyModal = $("privacy-modal");
+  var PRIVACY_KEY = "linkguard_privacy_ack_v1";
+  var pendingSubmit = null, loadTimer = null;
+
+  /* Esc 关闭最上层弹窗（V6-2：内容超高/按钮不可达时的逃生通道） */
+  document.addEventListener("keydown", function (ev) {
+    if (ev.key !== "Escape") return;
+    var open = document.querySelector(".modal-mask.show");
+    if (open) open.classList.remove("show");
+  });
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  var ICONS = {
+    shieldAlert: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>',
+    warn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>',
+    eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>',
+    help: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>',
+    off: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M4.93 4.93l14.14 14.14"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg>',
+    db: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>',
+    globe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>',
+    brain: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a4 4 0 0 0-4 4c-2.5.5-4 2.5-4 5 0 1.7.8 3.2 2 4.2V18a2 2 0 0 0 2 2h1"/><path d="M12 2a4 4 0 0 1 4 4c2.5.5 4 2.5 4 5 0 1.7-.8 3.2-2 4.2V18a2 2 0 0 1-2 2h-1"/><path d="M12 2v20"/></svg>',
+    list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></svg>'
+  };
+
+  var VERDICT_META = {
+    malicious_evidence: { label: "发现可信恶意证据", tone: "malicious", icon: ICONS.shieldAlert },
+    suspicious: { label: "存在可疑信号", tone: "suspicious", icon: ICONS.warn },
+    no_known_threat_found: { label: "当前未发现已知威胁", tone: "ok", icon: ICONS.eye },
+    inconclusive: { label: "证据不足或来源冲突", tone: "unknown", icon: ICONS.help },
+    check_failed: { label: "检测未能完成", tone: "failed", icon: ICONS.off },
+    invalid_link: { label: "链接无效（域名不存在）", tone: "unknown", icon: ICONS.off }
+  };
+  var RISK_LABEL = { high: "高风险", medium: "中风险", low: "低已知风险", unknown: "风险未知" };
+  var CAT_META = {
+    malicious_evidence: { label: "恶意证据", icon: ICONS.shieldAlert },
+    suspicious_signal: { label: "可疑信号", icon: ICONS.warn },
+    informational: { label: "参考信息", icon: ICONS.list },
+    positive: { label: "一致性信息", icon: ICONS.check }
+  };
+  var SOURCE_ST = {
+    ok: ["st-ok", "正常"], no_report: ["st-warn", "无记录"], error: ["st-err", "失败"],
+    skipped: ["st-skip", "跳过"], not_configured: ["st-warn", "未配置"], expired: ["st-warn", "已过期"]
+  };
+  var CAT_GROUP_CLASS = {
+    malicious_evidence: "g-malicious", suspicious_signal: "g-suspicious",
+    informational: "g-unknown", positive: "g-ok"
+  };
+
+  /* ---------- 服务状态与示例 ---------- */
+  fetch("/api/health").then(function (r) { return r.json(); }).then(function (h) {
+    var dot = document.querySelector("#health .dot");
+    var txt = $("health-text");
+    if (h.status === "ok") {
+      dot.classList.add("on");
+      txt.textContent = "服务正常 · 威胁库 " + (h.threat_records || 0) + " 条" +
+        (h.virustotal_configured ? " · VirusTotal 已配置" : " · VT 密钥未配置") +
+        (h.deepseek_configured ? "" : " · AI 解读未配置");
+      if (h.auth_enabled) { initAuth(); }
+    }
+  }).catch(function () {
+    $("health-text").textContent = "后端未连接";
+  });
+
+  /* ---------- 认证模式（V5）：会话、登录/注册弹窗、限额展示 ---------- */
+  var AUTH_ON = false, currentUser = null, userQuota = null, userMode = "", userPlatformSources = [];
+  var authModal = $("auth-modal"), authErr = $("auth-err"), authNote = $("auth-note");
+  var authMode = "login";  // login / register
+
+  function initAuth() {
+    AUTH_ON = true;
+    $("auth-area").style.display = "flex";
+    // 会话恢复：Cookie 有效则直接进入已登录态
+    refreshUserState();
+
+    $("login-btn").onclick = function () { openAuthModal("login"); };
+    $("auth-close").onclick = function () { authModal.classList.remove("show"); };
+    $("logout-link").onclick = function (e) {
+      e.preventDefault();
+      fetch("/api/auth/logout", { method: "POST" }).then(function () {
+        currentUser = null; refreshAuthUI();
+        showError("已退出登录");
+      });
+    };
+    $("auth-tab-login").onclick = function () { setAuthTab("login"); };
+    $("auth-tab-register").onclick = function () { setAuthTab("register"); };
+    $("auth-submit").onclick = doAuthSubmit;
+    $("auth-password").addEventListener("keydown", function (e) {
+      if (e.key === "Enter") doAuthSubmit();
+    });
+    authModal.addEventListener("click", function (e) {
+      if (e.target === authModal) authModal.classList.remove("show");
+    });
+  }
+
+  function setAuthTab(mode) {
+    authMode = mode;
+    $("auth-tab-login").classList.toggle("on", mode === "login");
+    $("auth-tab-register").classList.toggle("on", mode === "register");
+    $("auth-submit").textContent = mode === "login" ? "登录" : "注册并进入体验模式";
+    authErr.textContent = "";
+  }
+
+  function openAuthModal(mode) {
+    setAuthTab(mode || "login");
+    authErr.textContent = "";
+    $("auth-username").value = "";
+    $("auth-password").value = "";
+    authModal.classList.add("show");
+    setTimeout(function () { $("auth-username").focus(); }, 50);
+  }
+
+  function doAuthSubmit() {
+    var u = $("auth-username").value.trim();
+    var p = $("auth-password").value;
+    if (!u || !p) { authErr.textContent = "请输入用户名和密码"; return; }
+    authErr.textContent = "";
+    var path = authMode === "login" ? "/api/auth/login" : "/api/auth/register";
+    fetch(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username: u, password: p })
+    }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+      .then(function (res) {
+        if (res.ok) {
+          authModal.classList.remove("show");
+          refreshUserState().then(function () {
+            if (authMode === "register") {
+              inputError.style.display = "block";
+              inputError.style.color = "var(--ok)";
+              inputError.textContent = "✓ 注册成功，已进入体验模式；检测额度随时间恢复，配置自己的密钥后不再消耗平台额度（右上角「密钥设置」内附免费获取教程）";
+              setTimeout(function () { hideError(); }, 6000);
+            }
+            if (pendingAuthSubmit) { doAnalyze(pendingAuthSubmit, "url"); pendingAuthSubmit = null; }
+          });
+        } else {
+          var em = (res.data && res.data.error && res.data.error.message) || "操作失败";
+          authErr.textContent = em;
+        }
+      }).catch(function () { authErr.textContent = "网络错误，请重试"; });
+  }
+
+  function refreshUserState() {
+    return fetch("/api/auth/me").then(function (r) {
+      if (r.status === 401) { currentUser = null; refreshAuthUI(); return null; }
+      return r.json();
+    }).then(function (d) {
+      if (d && d.ok) {
+        currentUser = d.user;
+        userQuota = d.quota;
+        userMode = d.mode;
+        userPlatformSources = d.platform_sources || [];
+      }
+      refreshAuthUI();
+      return d;
+    }).catch(function () { currentUser = null; refreshAuthUI(); });
+  }
+
+  function refreshAuthUI() {
+    var logged = !!currentUser;
+    $("login-btn").style.display = logged ? "none" : "";
+    $("user-chip").style.display = logged ? "" : "none";
+    if (logged) {
+      $("user-name").textContent = currentUser.username;
+      var badge = $("user-mode");
+      var partial = userMode === "byo" && userPlatformSources.length > 0;
+      badge.textContent = userMode === "byo"
+        ? (partial ? "部分自有" : "自有密钥")
+        : "体验模式";
+      badge.className = "mode-badge" + (userMode === "byo" && !partial ? " byo" : "");
+      badge.title = partial
+        ? ("以下密钥未配置，仍使用平台额度：" + userPlatformSources.join("、"))
+        : "";
+    }
+    $("admin-btn").style.display = (logged && currentUser && currentUser.is_admin) ? "" : "none";
+    // 额度可见性：接口一直有返回，但页面此前从未展示（.quota-bar 样式是死代码）。
+    // 至少给出悬浮提示——部分自备密钥的用户仍在消耗平台额度。
+    if (logged) {
+      $("user-chip").title = userQuota
+        ? ("平台额度剩余：外查 " + userQuota.external.remaining + " 点 / AI " +
+           userQuota.ai.remaining + " 点\n" + (userQuota.note || ""))
+        : "";
+    }
+  }
+
+  function fmtReset(sec) {
+    if (!sec || sec <= 0) return "";
+    if (sec >= 3600) return "约 " + Math.ceil(sec / 3600) + " 小时后恢复";
+    if (sec >= 60) return "约 " + Math.ceil(sec / 60) + " 分钟后恢复";
+    return sec + " 秒后恢复";
+  }
+
+  fetch("/api/examples").then(function (r) { return r.json(); }).then(function (ex) {
+    var box = $("examples");
+    [["normal", "常规网站"], ["lookalike", "仿冒信号示例"], ["known_phish", "已知钓鱼链接"]].forEach(function (pair) {
+      var key = pair[0], label = pair[1];
+      if (!ex[key]) return;
+      var chip = document.createElement("span");
+      chip.className = "chip";
+      chip.textContent = label;
+      chip.title = ex[key];
+      chip.onclick = function () {
+        urlInput.value = ex[key];
+        submit();
+      };
+      box.appendChild(chip);
+    });
+  }).catch(function () {});
+
+  /* ---------- 提交流程 ---------- */
+  var pendingAuthSubmit = null;
+
+  function submit() {
+    var value = urlInput.value.trim();
+    if (!value) { showError("请先输入一个链接"); return; }
+    hideError();
+    if (AUTH_ON && !currentUser) {
+      pendingAuthSubmit = value;
+      openAuthModal("login");
+      return;
+    }
+    if (!localStorage.getItem(PRIVACY_KEY)) {
+      pendingSubmit = value;
+      privacyModal.classList.add("show");
+      return;
+    }
+    doAnalyze(value, "url");
+  }
+
+  $("privacy-cancel").onclick = function () {
+    privacyModal.classList.remove("show");
+    pendingSubmit = null;
+  };
+  $("privacy-ok").onclick = function () {
+    localStorage.setItem(PRIVACY_KEY, "1");
+    privacyModal.classList.remove("show");
+    if (pendingSubmit) { doAnalyze(pendingSubmit, "url"); pendingSubmit = null; }
+  };
+
+  analyzeBtn.onclick = submit;
+  urlInput.addEventListener("keydown", function (e) { if (e.key === "Enter") submit(); });
+
+  function doAnalyze(value, inputType) {
+    analyzeBtn.disabled = true;
+    reportEl.style.display = "none";
+    reportEl.innerHTML = "";
+    loadingEl.style.display = "flex";
+    var t0 = Date.now();
+    loadTimer = setInterval(function () {
+      var s = Math.round((Date.now() - t0) / 1000);
+      if (s > 4) {
+        loadingText.textContent = "仍在检测中（已 " + s + " 秒）。外部服务免费配额有限，可能正在限流等待…";
+      } else {
+        loadingText.textContent = "正在分析…";
+      }
+    }, 1000);
+
+    fetch("/api/analyze", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        input: value,
+        input_type: inputType,
+        deep_scan: !!(deepScanBox && deepScanBox.checked)
+      })
+    }).then(function (r) {
+      return r.json().then(function (data) {
+        return { ok: r.ok, status: r.status, data: data };
+      });
+    }).then(function (res) {
+      if (!res.ok) {
+        var einfo = (res.data && res.data.error) || {};
+        var msg = einfo.message || "检测请求失败";
+        if (res.status === 401 && AUTH_ON) {
+          // 会话过期：保存输入，弹登录框（登录后自动重试）
+          pendingAuthSubmit = value;
+          refreshUserState();
+          openAuthModal("login");
+          hideError();
+        } else if (res.status === 429) {
+          var reset = fmtReset(einfo.reset_in_seconds);
+          showError(msg + (reset ? "（" + reset + "）" : "") +
+            (einfo.code === "quota_exhausted"
+              ? "；白名单/本地库/被动信号检测不受额度限制，仍可正常使用"
+              : ""));
+        } else {
+          showError(msg);
+        }
+      } else {
+        renderReport(res.data);
+      }
+    }).catch(function () {
+      showError("无法连接检测服务：请确认后端已启动（python -m app）");
+    }).finally(function () {
+      clearInterval(loadTimer);
+      loadingEl.style.display = "none";
+      analyzeBtn.disabled = false;
+    });
+  }
+
+  function showError(msg) {
+    inputError.style.display = "block";
+    inputError.style.color = "";
+    inputError.textContent = msg;
+    urlInput.classList.add("err");
+  }
+  function hideError() {
+    inputError.style.display = "none";
+    urlInput.classList.remove("err");
+  }
+  urlInput.addEventListener("input", hideError);
+
+  /* ---------- 报告渲染 ---------- */
+  function renderReport(r) {
+    var meta = VERDICT_META[r.verdict_status] || VERDICT_META.inconclusive;
+    var html = "";
+
+    // 结论横幅
+    html += '<div class="verdict-banner tone-' + esc(meta.tone) + '">';
+    html += '<div class="big-icon">' + meta.icon + "</div>";
+    html += '<div class="vb-main">';
+    html += '<div class="vb-title">' + esc(meta.label) +
+      ' <span class="risk-pill">' + esc(RISK_LABEL[r.risk_level] || r.risk_level) + "</span>" +
+      (r.input_type === "qr" ? '<span class="risk-pill" style="border-color:#cfe1f4;color:var(--primary-deep)">来自二维码</span>' : "") +
+      "</div>";
+    html += '<div class="vb-sub">检测对象：<b>' + esc(r.hostname_unicode || r.hostname) + "</b>" +
+      (r.hostname_unicode && r.hostname_unicode !== r.hostname ? "（实际域名字符，注意外形相似字符）" : "") + "</div>";
+    html += '<div class="vb-meta">';
+    html += '<span>检测时间：<span class="mono">' + esc(r.checked_at) + "</span></span>";
+    html += '<span style="word-break:break-all">规范化 URL：<span class="mono">' + esc(r.normalized_url) + "</span></span>";
+    html += "</div>";
+    if (r.verdict_status === "no_known_threat_found") {
+      html += '<div class="caveat">⚠ “未发现已知威胁”≠ 安全：本次未打开网页，页面当前真实内容无法确认</div>';
+    }
+    if (r.verdict_status === "invalid_link") {
+      html += '<div class="caveat">⚠ 域名不存在不代表发送方无害（钓鱼链接常因封停而死链）；内网/专用域名不适用此结论</div>';
+    }
+    html += "</div></div>";
+
+    // 分级强告警卡（高危场景：禁令式警示 + 风险点 + 后果 + 补救）
+    var exp = r.explanation || {};
+    if (exp.warning) {
+      var alertTone = r.verdict_status === "malicious_evidence" ? "red" : "orange";
+      var warnIco = alertTone === "red" ? "⛔" : "⚠";
+      html += '<div class="alert-card alert-' + alertTone + '">';
+      html += '<div class="alert-warning"><span class="warn-ico">' + warnIco + '</span><span>' +
+        esc(exp.warning.replace(/^[⛔⚠️!\s]+/, "")) + "</span></div>";
+      if (exp.headline) {
+        html += '<div class="alert-headline">' + esc(exp.headline) + "</div>";
+      }
+      if (exp.risks && exp.risks.length) {
+        html += '<div class="alert-risks"><div class="ar-title">具体风险</div><ul>';
+        exp.risks.forEach(function (rk) { html += "<li>" + esc(rk) + "</li>"; });
+        html += "</ul></div>";
+      }
+      if (exp.what_if_clicked) {
+        html += '<div class="alert-whatif"><b>如果已经点开了，可能遇到：</b>' +
+          esc(exp.what_if_clicked) + "</div>";
+      }
+      if (exp.remediation && exp.remediation.length) {
+        html += '<div class="alert-remediation"><div class="ar-title">现在应该这样做</div><ol>';
+        exp.remediation.forEach(function (rm) { html += "<li>" + esc(rm) + "</li>"; });
+        html += "</ol></div>";
+      }
+      html += "</div>";
+    }
+
+    // AI 解读
+    html += '<div class="card"><h2>' + ICONS.brain + "解读（" +
+      (r.explanation.provider === "deepseek" ? "AI 依据证据生成" : "内置规则模板生成") + "）</h2>";
+    html += '<div class="explanation-box">';
+    html += '<span class="exp-provider">' + esc(r.explanation.provider) + "</span>";
+    html += "<div>" + esc(r.explanation.text).replace(/\n/g, "<br>") + "</div>";
+    if (r.explanation.note) {
+      html += '<div class="exp-note">ℹ ' + esc(r.explanation.note) + "</div>";
+    }
+    html += "</div></div>";
+
+    // 证据
+    var groups = {};
+    ["malicious_evidence", "suspicious_signal", "informational", "positive"].forEach(function (c) { groups[c] = []; });
+    (r.evidence || []).forEach(function (e) {
+      if (!groups[e.category]) groups[e.category] = [];
+      groups[e.category].push(e);
+    });
+    var anyEvidence = false;
+    ["malicious_evidence", "suspicious_signal", "informational", "positive"].forEach(function (cat) {
+      var items = groups[cat];
+      if (!items.length) return;
+      anyEvidence = true;
+      var cm = CAT_META[cat];
+      html += '<div class="card"><h2 class="' + CAT_GROUP_CLASS[cat] + '">' + cm.icon + esc(cm.label) + ' <span class="count">' + items.length + " 条</span></h2>";
+      items.forEach(function (e) {
+        html += '<div class="ev-item cat-' + esc(e.category) + '">';
+        html += '<div class="ev-title">' + esc(e.title) + "</div>";
+        html += '<div class="ev-detail">' + esc(e.detail) + "</div>";
+        html += '<div class="ev-meta"><span class="src">' + esc(e.source) + "</span>";
+        if (e.observed && e.id !== "urlscan:screenshot") html += '<span class="obs">观测值：' + esc(e.observed) + "</span>";
+        if (e.reference) html += '<a href="' + esc(e.reference) + '" target="_blank" rel="noopener noreferrer">查看证据出处 ↗</a>';
+        html += "</div>";
+        // urlscan 截图证据：直接内嵌页面截图（页面级证据可视化）
+        if (e.id === "urlscan:screenshot" && e.observed && e.observed.indexOf("http") === 0) {
+          html += '<div class="ev-shot">';
+          html += '<img src="' + esc(e.observed) + '" alt="urlscan 扫描时的页面截图" loading="lazy" ' +
+            'onerror="this.style.display=&quot;none&quot;;this.parentNode.innerHTML+=&quot;<div class=&quot;shot-note&quot;>截图加载失败（可能已过期），可点击下方链接到 urlscan 查看</div>&quot;">';
+          html += '<div class="shot-note">⚠ 截图来自 urlscan 历史扫描（第三方渲染），点击查看原文可看完整交互记录。截图仅作证据展示，不代表页面当前内容。</div>';
+          html += '</div>';
+        }
+        html += "</div>";
+      });
+      html += "</div>";
+    });
+    if (!anyEvidence) {
+      html += '<div class="card"><div class="ev-detail">本次检测未产生任何证据条目。</div></div>';
+    }
+
+    // 不确定项
+    if (r.unknowns && r.unknowns.length) {
+      html += '<div class="card"><h2>' + ICONS.help + '当前无法确认 <span class="count">' + r.unknowns.length + " 项</span></h2><ul class=\"plain\">";
+      r.unknowns.forEach(function (u) {
+        html += "<li>" + ICONS.help + esc(u) + "</li>";
+      });
+      html += "</ul></div>";
+    }
+
+    // 决策轨迹时间线（智能体思考过程）
+    if (r.trace && r.trace.length) {
+      var STAGE_LABELS = {
+        tier1_local: "本地检测", allowlist: "白名单分流",
+        tier2_passive: "被动信号", escalation_decision: "工具选择",
+        tier3_vt: "VT 复核", tier3_urlscan: "页面级复核",
+        second_round_decision: "二轮决策", verdict_suggestion: "判定建议",
+        verdict: "最终判定"
+      };
+      var ACTOR_LABELS = {
+        agent: "智能体", user: "用户", provider: "数据源", workflow: "工作流"
+      };
+      html += '<div class="card"><h2>' + ICONS.brain + '智能体决策轨迹 <span class="count">' +
+        r.trace.length + " 步</span></h2>";
+      html += '<div class="trace-timeline">';
+      r.trace.forEach(function (t) {
+        var cls = "";
+        if (t.actor === "agent") cls = "t-agent";
+        else if (t.stage === "verdict") cls = "t-verdict";
+        html += '<div class="trace-step ' + cls + '">';
+        html += '<div class="ts-head"><span class="ts-stage">' +
+          esc(STAGE_LABELS[t.stage] || t.stage) + "</span>" +
+          esc(t.action) +
+          '<span class="ts-actor">' + esc(ACTOR_LABELS[t.actor] || t.actor) + "</span></div>";
+        if (t.observation) {
+          html += '<div class="ts-obs">' + esc(t.observation) + "</div>";
+        }
+        if (t.decision) {
+          var dcls = t.decision.indexOf("escalate") === 0 ? "d-escalate" : "d-skip";
+          html += '<div class="ts-decision ' + dcls + '">' + esc(t.decision);
+          if (t.confidence != null) {
+            html += '<span class="ts-conf">置信度 ' + Number(t.confidence).toFixed(2) + "</span>";
+          }
+          html += "</div>";
+        }
+        if (t.reason) {
+          html += '<div class="ts-reason">' + esc(t.reason) + "</div>";
+        }
+        html += "</div>";
+      });
+      html += "</div></div>";
+    }
+
+    // 建议行动
+    if (r.recommended_actions && r.recommended_actions.length) {
+      html += '<div class="card"><h2>' + ICONS.check + "建议这样做</h2><ul class=\"actions plain\">";
+      r.recommended_actions.forEach(function (a) { html += "<li>" + esc(a) + "</li>"; });
+      html += "</ul></div>";
+    }
+
+    // 来源
+    if (r.sources && r.sources.length) {
+      html += '<div class="card"><h2>' + ICONS.db + "本次检测的数据来源</h2><div class=\"src-row\">";
+      r.sources.forEach(function (s) {
+        var st = SOURCE_ST[s.status] || ["st-warn", s.status];
+        html += '<span class="src-chip"><b>' + esc(s.name) + "</b> · " + esc(s.role) +
+          ' <span class="st ' + st[0] + '">' + st[1] + "</span>" +
+          (s.detail ? '<div style="font-size:.68rem;margin-top:2px;color:var(--text-3)">' + esc(s.detail) + "</div>" : "") +
+          "</span>";
+      });
+      html += "</div></div>";
+    }
+
+    // 错误
+    if (r.errors && r.errors.length) {
+      html += '<div class="card"><h2 style="color:var(--malicious)">' + ICONS.shieldAlert + "检测过程中的异常</h2>";
+      r.errors.forEach(function (e) {
+        html += '<div class="err-item"><b>' + esc(e.stage) + "/" + esc(e.code) + "</b> · " + esc(e.message) + "</div>";
+      });
+      html += "</div>";
+    }
+
+    // 规范化说明
+    if (r.notes && r.notes.length) {
+      html += '<div class="card"><div class="notes-box">';
+      r.notes.forEach(function (n) { html += "<div>" + esc(n) + "</div>"; });
+      html += "</div></div>";
+    }
+
+    reportEl.innerHTML = html;
+    reportEl.style.display = "block";
+    reportEl.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  /* ---------- 二维码（浏览器本地解码，不上传图片） ---------- */
+  $("qr-btn").onclick = function () { $("qr-file").click(); };
+  $("qr-file").addEventListener("change", function (e) {
+    var file = e.target.files && e.target.files[0];
+    if (!file) return;
+    if (typeof jsQR !== "function") {
+      showError("二维码解码组件未加载，请改用直接粘贴链接");
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        var maxDim = 800;
+        var scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        var canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        var ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        var imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        var code = jsQR(imageData.data, imageData.width, imageData.height, { inversionAttempts: "dontInvert" });
+        if (code && code.data) {
+          urlInput.value = code.data;
+          hideError();
+          if (!localStorage.getItem(PRIVACY_KEY)) {
+            pendingSubmit = code.data;
+            privacyModal.classList.add("show");
+          } else {
+            doAnalyze(code.data, "qr");
+          }
+        } else {
+          showError("未能从图片中识别出二维码，请确认图片清晰完整");
+        }
+      };
+      img.onerror = function () { showError("图片无法读取"); };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+    e.target.value = "";
+  });
+
+  /* ---------- BYO Key：密钥设置弹窗 ---------- */
+  var settingsModal = $("settings-modal");
+
+  /* 密钥免费获取教程：折叠开关（V6-1 新用户引导） */
+  Array.prototype.forEach.call(document.querySelectorAll(".key-tut-toggle"), function (el) {
+    el.onclick = function () {
+      var panel = $(el.dataset.tut);
+      var show = panel.style.display === "none";
+      panel.style.display = show ? "" : "none";
+      el.textContent = show ? "收起教程 ▴" : "如何获取？";
+    };
+  });
+
+  function renderKeyStatus(el, key) {
+    var cls, txt;
+    if (key.configured && (key.source === "byo" || key.source === "user")) {
+      cls = "st-on"; txt = "已自填 " + (key.masked_preview || "");
+    } else if (key.configured) {
+      cls = "st-env"; txt = "已由服务端配置";
+    } else {
+      cls = "st-off"; txt = "未配置";
+    }
+    el.className = "key-status " + cls;
+    el.textContent = txt;
+  }
+
+  function loadKeyStatus() {
+    fetch("/api/settings").then(function (r) {
+      if (r.status === 401 && AUTH_ON) {
+        // 认证模式未登录：显示引导登录的提示
+        ["vt-status", "us-status", "ds-status"].forEach(function (id) {
+          $(id).className = "key-status st-off";
+          $(id).textContent = "登录后配置";
+        });
+        $("vt-hint").textContent = "请先登录/注册，再配置你自己的密钥（登录后此处保存的是你账号的密钥）";
+        $("vt-hint").className = "key-hint";
+        return null;
+      }
+      return r.json();
+    }).then(function (data) {
+      if (!data) return;
+      data.keys.forEach(function (k) {
+        var el, hint;
+        if (k.name === "VIRUSTOTAL_API_KEY") { el = $("vt-status"); }
+        else if (k.name === "URLSCAN_API_KEY") { el = $("us-status"); }
+        else { el = $("ds-status"); }
+        renderKeyStatus(el, k);
+      });
+      // hint：认证模式下展示引导信息（quota_note）
+      if (AUTH_ON && currentUser) {
+        var byName = {};
+        data.keys.forEach(function (k) { byName[k.name] = k; });
+        $("vt-hint").textContent = (byName.VIRUSTOTAL_API_KEY && byName.VIRUSTOTAL_API_KEY.quota_note) || "";
+        $("us-hint").textContent = (byName.URLSCAN_API_KEY && byName.URLSCAN_API_KEY.quota_note) || "";
+        $("ds-hint").textContent = (byName.DEEPSEEK_API_KEY && byName.DEEPSEEK_API_KEY.quota_note) || "";
+        ["vt-hint", "us-hint", "ds-hint"].forEach(function (id) { $(id).className = "key-hint"; });
+      } else {
+        ["vt-hint", "us-hint", "ds-hint"].forEach(function (id) {
+          $(id).textContent = ""; $(id).className = "key-hint";
+        });
+      }
+    }).catch(function () {
+      $("vt-status").textContent = "";
+      $("us-status").textContent = "";
+      $("ds-status").textContent = "";
+    });
+  }
+
+  function saveKey(keyName, value, hintEl, inputEl) {
+    if (!value || value.length < 8) {
+      hintEl.textContent = "密钥太短（至少 8 位），请检查后重试";
+      hintEl.className = "key-hint err";
+      return;
+    }
+    fetch("/api/settings", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ key_name: keyName, key_value: value })
+    }).then(function (r) { return r.json(); }).then(function (data) {
+      if (data.ok) {
+        hintEl.textContent = "✓ " + (data.message || "已保存并即时生效");
+        hintEl.className = "key-hint ok";
+        inputEl.value = "";  // 保存后清空输入框，页面不留密钥
+        loadKeyStatus();
+        // 认证模式：模式徽章（体验↔自有密钥）即时更新
+        if (AUTH_ON) { refreshUserState(); }
+        // 刷新头部健康状态
+        fetch("/api/health").then(function (r) { return r.json(); }).then(function (h) {
+          var txt = "服务正常 · 威胁库 " + (h.threat_records || 0) + " 条" +
+            (h.virustotal_configured ? " · VirusTotal 已配置" : " · VT 密钥未配置") +
+            (h.deepseek_configured ? "" : " · AI 解读未配置");
+          $("health-text").textContent = txt;
+        });
+      } else {
+        hintEl.textContent = (data.error && data.error.message) || "保存失败";
+        hintEl.className = "key-hint err";
+      }
+    }).catch(function () {
+      hintEl.textContent = "无法连接服务";
+      hintEl.className = "key-hint err";
+    });
+  }
+
+  function clearKey(keyName, hintEl) {
+    fetch("/api/settings/" + keyName, { method: "DELETE" })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        hintEl.textContent = data.message || "已清除";
+        hintEl.className = "key-hint ok";
+        loadKeyStatus();
+      });
+  }
+
+  $("settings-btn").onclick = function () {
+    if (AUTH_ON && !currentUser) {
+      openAuthModal("login");
+      return;
+    }
+    loadKeyStatus();
+    settingsModal.classList.add("show");
+    var box = settingsModal.querySelector(".modal");
+    if (box) box.scrollTop = 0;   /* 重开回到顶部：× 与标题始终首先可见（V6-2） */
+  };
+  $("settings-close").onclick = function () {
+    settingsModal.classList.remove("show");
+  };
+  $("settings-close-x").onclick = function () {
+    settingsModal.classList.remove("show");
+  };
+  $("vt-save-btn").onclick = function () {
+    saveKey("VIRUSTOTAL_API_KEY", $("vt-key-input").value.trim(), $("vt-hint"), $("vt-key-input"));
+  };
+  $("us-save-btn").onclick = function () {
+    saveKey("URLSCAN_API_KEY", $("us-key-input").value.trim(), $("us-hint"), $("us-key-input"));
+  };
+  $("ds-save-btn").onclick = function () {
+    saveKey("DEEPSEEK_API_KEY", $("ds-key-input").value.trim(), $("ds-hint"), $("ds-key-input"));
+  };
+  $("vt-clear-btn").onclick = function () { clearKey("VIRUSTOTAL_API_KEY", $("vt-hint")); };
+  $("us-clear-btn").onclick = function () { clearKey("URLSCAN_API_KEY", $("us-hint")); };
+  $("ds-clear-btn").onclick = function () { clearKey("DEEPSEEK_API_KEY", $("ds-hint")); };
+})();
+</script>
+</body>
+</html>

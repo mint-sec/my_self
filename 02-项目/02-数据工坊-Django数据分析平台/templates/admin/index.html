@@ -1,0 +1,29 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static %}
+
+{% block admin_page_content %}
+<div id="content-main">
+  <section class="admin-dashboard-grid">
+    <article class="admin-panel">
+      <h2>平台概览</h2>
+      <p>进入平台统计页查看用户总量、文件上传量、分析记录和今日使用情况，先从整体把握系统运行状态。</p>
+      <div class="admin-quick-links">
+        <a href="{% url 'admin:platform_stats' %}">查看平台统计</a>
+        <a href="{% url 'workspace:home' %}">回到主站首页</a>
+      </div>
+    </article>
+
+    <article class="admin-panel">
+      <h2>后台入口</h2>
+      <p>常用管理能力已经集中到顶部导航，下面保留高频快捷入口，方便直接跳转到具体数据列表。</p>
+      <div class="admin-quick-links">
+        <a href="{% url 'admin:auth_user_changelist' %}">用户管理</a>
+        <a href="{% url 'admin:workspace_datafile_changelist' %}">文件管理</a>
+        <a href="{% url 'admin:analytics_analysisrecord_changelist' %}">分析记录</a>
+      </div>
+    </article>
+  </section>
+
+  {% include "admin/app_list.html" with app_list=app_list show_changelinks=True %}
+</div>
+{% endblock %}

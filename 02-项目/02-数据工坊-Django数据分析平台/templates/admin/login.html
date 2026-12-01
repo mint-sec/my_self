@@ -1,0 +1,52 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static %}
+
+{% block bodyclass %}{{ block.super }} login{% endblock %}
+{% block usertools %}{% endblock %}
+{% block nav-global %}{% endblock %}
+{% block nav-breadcrumbs %}{% endblock %}
+
+{% block content %}
+{% if form.errors and not form.non_field_errors %}
+<p class="errornote">
+{% blocktranslate count counter=form.errors.items|length %}请先修正下面的错误。{% plural %}请先修正下面的错误。{% endblocktranslate %}
+</p>
+{% endif %}
+
+{% if form.non_field_errors %}
+{% for error in form.non_field_errors %}
+<p class="errornote">{{ error }}</p>
+{% endfor %}
+{% endif %}
+
+<section class="auth-shell">
+  <article class="card auth-card">
+    <div class="eyebrow">Admin Access</div>
+    <h1 class="auth-title">管理员登录</h1>
+    <p class="muted auth-copy">使用具备 <code>is_staff=True</code> 权限的账户进入后台，统一管理用户、文件、分析记录与平台统计。</p>
+
+    {% if user.is_authenticated %}
+    <p class="errornote">
+    {% blocktranslate trimmed %}
+        你当前已使用 {{ username }} 登录，但该账户没有后台权限。你可以切换到其他管理员账号继续登录。
+    {% endblocktranslate %}
+    </p>
+    {% endif %}
+
+    <form action="{{ app_path }}" method="post" class="auth-form">{% csrf_token %}
+      <div class="form-field">
+        {{ form.username.label_tag }}
+        {{ form.username }}
+        {{ form.username.errors }}
+      </div>
+      <div class="form-field">
+        {{ form.password.label_tag }}
+        {{ form.password }}
+        {{ form.password.errors }}
+        <input type="hidden" name="next" value="{{ next }}">
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">{% translate '登录后台' %}</button>
+    </form>
+  </article>
+</section>
+{% endblock %}

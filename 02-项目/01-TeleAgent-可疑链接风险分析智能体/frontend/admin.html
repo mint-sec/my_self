@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>管理后台 · 链接风险分析助手</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233277c8' stroke-width='2'%3E%3Cpath d='M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z'/%3E%3Cpath d='M9 12l2 2 4-4'/%3E%3C/svg%3E">
+<style>
+:root {
+  --bg: #f4f8fc; --card: #ffffff;
+  --primary: #3277c8; --primary-deep: #2a66aa; --primary-soft: #e3eef9;
+  --border: #dbe7f3;
+  --text: #243447; --text-2: #5c6f85; --text-3: #8a97a8;
+  --malicious: #cf4048; --malicious-bg: #fdf0f1; --malicious-bd: #f3c9cc;
+  --suspicious: #c97f18; --suspicious-bg: #fdf6e9; --suspicious-bd: #f0dcb3;
+  --ok: #2c9c6d; --ok-bg: #ecf8f2; --ok-bd: #bfe5d2;
+  --unknown: #76839a; --unknown-bg: #f2f4f8; --unknown-bd: #d8dee8;
+  --failed: #7468c9; --failed-bg: #f2effc; --failed-bd: #d5cef0;
+  --radius: 10px;
+  --mono: ui-monospace, Consolas, "Courier New", monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 15px; }
+body {
+  background: var(--bg); color: var(--text);
+  font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  line-height: 1.6; min-height: 100vh;
+}
+.wrap { width: 100%; max-width: 960px; margin: 0 auto; padding: 14px 12px 48px; }
+
+/* ---------- 头部 ---------- */
+header.top { display: flex; align-items: center; gap: 10px; padding: 12px 2px 10px; flex-wrap: wrap; }
+.logo { width: 32px; height: 32px; color: var(--primary); flex: none; }
+h1 { font-size: 1.1rem; font-weight: 700; letter-spacing: .5px; }
+h1 small { display: block; font-size: .7rem; font-weight: 400; color: var(--text-3); }
+.head-right { margin-left: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.admin-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: .75rem; color: var(--primary-deep); background: var(--primary-soft);
+  border: 1px solid var(--border); border-radius: 999px; padding: 3px 10px;
+}
+button.btn, a.btn {
+  display: inline-flex; align-items: center; gap: 5px; cursor: pointer;
+  font-size: .8rem; padding: 5px 12px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--card); color: var(--text-2);
+  text-decoration: none; transition: all .15s;
+}
+button.btn:hover, a.btn:hover { border-color: var(--primary); color: var(--primary); }
+button.btn svg, a.btn svg { width: 13px; height: 13px; }
+
+/* ---------- 权限门 ---------- */
+.gate {
+  margin: 60px auto 0; max-width: 420px; text-align: center;
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 36px 28px;
+}
+.gate .icon { width: 44px; height: 44px; color: var(--text-3); margin-bottom: 10px; }
+.gate h2 { font-size: 1rem; margin-bottom: 6px; }
+.gate p { font-size: .8rem; color: var(--text-2); margin-bottom: 18px; }
+.gate.hidden, .dash.hidden { display: none; }
+
+/* ---------- 卡片与网格 ---------- */
+section.card {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 14px 16px; margin-top: 12px;
+}
+section.card > h2 {
+  font-size: .9rem; font-weight: 700; margin-bottom: 10px;
+  display: flex; align-items: center; gap: 7px;
+}
+section.card > h2 svg { width: 15px; height: 15px; color: var(--primary); }
+section.card > h2 .sub { font-size: .7rem; font-weight: 400; color: var(--text-3); margin-left: auto; }
+.grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.stat {
+  background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+  padding: 9px 11px;
+}
+.stat .n { font-size: 1.25rem; font-weight: 700; color: var(--primary-deep); font-variant-numeric: tabular-nums; }
+.stat .n.warn { color: var(--suspicious); }
+.stat .l { font-size: .68rem; color: var(--text-3); margin-top: 1px; }
+.key-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 4px; }
+.key-dot.on { background: var(--ok); } .key-dot.off { background: var(--malicious); }
+
+/* ---------- 趋势条形图（纯 CSS） ---------- */
+.chart { display: flex; align-items: flex-end; gap: 6px; height: 130px; padding-top: 6px; }
+.col { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px; min-width: 0; }
+.bars { display: flex; align-items: flex-end; gap: 2px; width: 100%; justify-content: center; height: 110px; }
+.bar { width: 38%; max-width: 22px; border-radius: 3px 3px 0 0; min-height: 2px; }
+.bar.ext { background: var(--primary); }
+.bar.ai  { background: #7fb0e0; }
+.bar.zero { background: var(--border); height: 2px; }
+.col .d { font-size: .6rem; color: var(--text-3); white-space: nowrap; }
+.legend { display: flex; gap: 14px; margin-top: 8px; font-size: .7rem; color: var(--text-2); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+
+/* ---------- 表格 ---------- */
+table { width: 100%; border-collapse: collapse; font-size: .78rem; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+th { color: var(--text-3); font-weight: 600; font-size: .7rem; background: var(--bg); }
+td { color: var(--text-2); }
+td b { color: var(--text); }
+td .mono { font-family: var(--mono); font-size: .72rem; }
+tr:hover td { background: #fafcff; }
+.tbl-scroll { overflow-x: auto; }
+.empty { text-align: center; color: var(--text-3); font-size: .78rem; padding: 14px 0; }
+
+/* ---------- 徽章 ---------- */
+.tag { display: inline-block; font-size: .68rem; padding: 1px 8px; border-radius: 999px; border: 1px solid; }
+.tag.ok { color: var(--ok); background: var(--ok-bg); border-color: var(--ok-bd); }
+.tag.warn { color: var(--suspicious); background: var(--suspicious-bg); border-color: var(--suspicious-bd); }
+.tag.bad { color: var(--malicious); background: var(--malicious-bg); border-color: var(--malicious-bd); }
+.tag.unknown { color: var(--unknown); background: var(--unknown-bg); border-color: var(--unknown-bd); }
+.tag.failed { color: var(--failed); background: var(--failed-bg); border-color: var(--failed-bd); }
+.row-actions button { font-size: .68rem; padding: 2px 9px; margin-right: 4px; }
+
+/* ---------- 毛玻璃弹窗 ---------- */
+.modal-mask {
+  position: fixed; inset: 0; background: rgba(30, 45, 65, .35);
+  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+  display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px;
+}
+.modal-mask.show { display: flex; }
+.modal {
+  background: rgba(255, 255, 255, .92); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--border); border-radius: 12px;
+  max-width: 360px; width: 100%; padding: 20px 22px;
+  box-shadow: 0 12px 40px rgba(30, 50, 80, .18);
+}
+.modal h3 { font-size: .92rem; margin-bottom: 8px; }
+.modal p { font-size: .8rem; color: var(--text-2); margin-bottom: 16px; }
+.modal .foot { display: flex; gap: 8px; justify-content: flex-end; }
+.btn-danger { background: var(--malicious-bg) !important; border-color: var(--malicious-bd) !important; color: var(--malicious) !important; }
+
+/* ---------- 小窗适配 ---------- */
+@media (max-width: 640px) {
+  .grid { grid-template-columns: repeat(2, 1fr); }
+  th, td { padding: 5px 6px; }
+  .chart { gap: 3px; }
+  .col .d { font-size: .52rem; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <svg class="logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+    <h1>管理后台<small>用户用量监控与账号管理</small></h1>
+    <span class="head-right">
+      <span class="admin-badge" id="who" style="display:none">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span id="who-name"></span>
+      </span>
+      <button class="btn" id="refresh-btn" title="重新拉取全部数据">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg>刷新
+      </button>
+      <a class="btn" href="/">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>返回检测页
+      </a>
+    </span>
+  </header>
+
+  <!-- 权限门 -->
+  <div class="gate" id="gate">
+    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
+    <h2 id="gate-title">正在校验身份…</h2>
+    <p id="gate-msg">请稍候</p>
+    <a class="btn" href="/" id="gate-action" style="display:none">去登录</a>
+  </div>
+
+  <!-- 仪表盘 -->
+  <div class="dash hidden" id="dash">
+
+    <section class="card">
+      <h2>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+        今日总览 <span class="sub" id="updated-at">UTC 统计 · 刚刚更新</span>
+      </h2>
+      <div class="grid">
+        <div class="stat"><div class="n" id="s-det">–</div><div class="l">今日检测次数</div></div>
+        <div class="stat"><div class="n" id="s-ext">–</div><div class="l">今日外查点数</div></div>
+        <div class="stat"><div class="n" id="s-ai">–</div><div class="l">今日 AI 点数</div></div>
+        <div class="stat"><div class="n" id="s-active">–</div><div class="l">今日活跃用户</div></div>
+        <div class="stat"><div class="n" id="s-users">–</div><div class="l">用户总量</div></div>
+        <div class="stat"><div class="n" id="s-byo">–</div><div class="l">BYO 密钥用户</div></div>
+        <div class="stat"><div class="n" id="s-new">–</div><div class="l">今日新增注册</div></div>
+        <div class="stat"><div class="l" id="s-keys" style="margin-top:4px">–</div><div class="l">平台 key 状态</div></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15v-4"/><path d="M12 15V8"/><path d="M17 15v-7"/></svg>
+        近 14 天用量趋势 <span class="sub" id="trend-note"></span>
+      </h2>
+      <div class="chart" id="chart"></div>
+      <div class="legend">
+        <span><i style="background:var(--primary)"></i>外查点数</span>
+        <span><i style="background:#7fb0e0"></i>AI 点数</span>
+        <span id="trend-max" style="color:var(--text-3)"></span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        用户列表 <span class="sub" id="users-count"></span>
+      </h2>
+      <div class="tbl-scroll">
+        <table>
+          <thead><tr>
+            <th>ID</th><th>用户名</th><th>注册时间</th><th>密钥</th>
+            <th>今日外查/AI</th><th>累计外查/AI</th><th>状态</th><th>操作</th>
+          </tr></thead>
+          <tbody id="users-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+        最近检测 <span class="sub" id="det-dist"></span>
+      </h2>
+      <div class="tbl-scroll">
+        <table>
+          <thead><tr><th>时间（UTC）</th><th>域名</th><th>结论</th></tr></thead>
+          <tbody id="det-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><path d="M4 9h16"/><path d="M9 20V9"/></svg>
+        注册来源（近 7 天） <span class="sub">每 IP 每日计数 · 防灌水</span>
+      </h2>
+      <div class="tbl-scroll">
+        <table>
+          <thead><tr><th>IP</th><th>日期（UTC）</th><th>注册数</th></tr></thead>
+          <tbody id="reg-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- 确认弹窗（毛玻璃） -->
+  <div class="modal-mask" id="modal">
+    <div class="modal">
+      <h3 id="modal-title">确认操作</h3>
+      <p id="modal-msg"></p>
+      <div class="foot">
+        <button class="btn" id="modal-cancel">取消</button>
+        <button class="btn btn-danger" id="modal-ok">确认</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+"use strict";
+function $(id) { return document.getElementById(id); }
+
+var ADMIN = null;
+
+/* ---------- 结论配色 ---------- */
+function verdictClass(v) {
+  if (v === "malicious_evidence") return "bad";
+  if (v === "suspicious") return "warn";
+  if (v === "no_known_threat_found") return "ok";
+  if (v === "check_failed") return "failed";
+  return "unknown";
+}
+var VERDICT_LABELS = {
+  malicious_evidence: "发现可信恶意证据",
+  suspicious: "可疑",
+  no_known_threat_found: "未发现已知威胁",
+  inconclusive: "证据不足",
+  check_failed: "外查失败",
+  invalid_link: "无效链接"
+};
+function verdictLabel(v) { return VERDICT_LABELS[v] || v; }
+
+/* ---------- 权限门 ---------- */
+function gate(title, msg, showAction) {
+  $("dash").classList.add("hidden");
+  $("gate").classList.remove("hidden");
+  $("gate-title").textContent = title;
+  $("gate-msg").textContent = msg;
+  $("gate-action").style.display = showAction ? "" : "none";
+}
+
+function checkAuth() {
+  return fetch("/api/auth/me").then(function (r) {
+    if (r.status === 404) { gate("本地模式", "当前未启用认证，无管理后台", false); return null; }
+    if (r.status === 401) { gate("请先登录", "管理后台需要登录，且仅管理员可见", true); return null; }
+    return r.json();
+  }).then(function (d) {
+    if (!d || !d.ok) return null;
+    if (!d.user.is_admin) { gate("无权访问", "该页面仅对管理员开放", false); return null; }
+    ADMIN = d.user;
+    $("who").style.display = "";
+    $("who-name").textContent = ADMIN.username;
+    $("gate").classList.add("hidden");
+    $("dash").classList.remove("hidden");
+    return true;
+  }).catch(function () { gate("网络错误", "无法连接服务，请稍后重试", false); return null; });
+}
+
+/* ---------- 数据拉取 ---------- */
+function fetchJSON(url) {
+  return fetch(url).then(function (r) {
+    return r.json().then(function (d) { return { ok: r.ok, status: r.status, data: d }; });
+  });
+}
+
+function renderOverview(d) {
+  $("s-det").textContent = d.today.detections;
+  $("s-ext").textContent = d.today.external_points;
+  $("s-ai").textContent = d.today.ai_points;
+  $("s-active").textContent = d.today.active_users;
+  $("s-users").textContent = d.users.total;
+  $("s-byo").textContent = d.byo_users;
+  $("s-new").textContent = d.users.today_new;
+  var keys = [
+    ["VirusTotal", d.platform_keys.virustotal_configured],
+    ["DeepSeek", d.platform_keys.deepseek_configured],
+    ["urlscan", d.platform_keys.urlscan_configured]
+  ].map(function (k) {
+    return '<span class="key-dot ' + (k[1] ? "on" : "off") + '"></span>' + k[0];
+  }).join("&ensp;");
+  $("s-keys").innerHTML = keys;
+  $("updated-at").textContent = "UTC 统计 · " + new Date().toLocaleTimeString("zh-CN");
+  $("trend-note").textContent =
+    "日封顶：外查 " + d.quota_limits.external_daily + " / AI " + d.quota_limits.ai_daily;
+}
+
+function renderTrend(series) {
+  var chart = $("chart");
+  chart.innerHTML = "";
+  var max = 1;
+  series.forEach(function (r) { max = Math.max(max, r.external_points, r.ai_points); });
+  // 补齐缺失日（空档显示为零）
+  var byDay = {};
+  series.forEach(function (r) { byDay[r.day] = r; });
+  var days = [];
+  for (var i = 13; i >= 0; i--) {
+    var dt = new Date(Date.now() - i * 86400000);
+    days.push(dt.toISOString().slice(0, 10));
+  }
+  days.forEach(function (day) {
+    var r = byDay[day] || { external_points: 0, ai_points: 0 };
+    var col = document.createElement("div");
+    col.className = "col";
+    function h(v) { return v > 0 ? Math.max(4, Math.round(v / max * 100)) : 0; }
+    var he = h(r.external_points), ha = h(r.ai_points);
+    col.innerHTML =
+      '<div class="bars">' +
+      '<div class="bar ext' + (he === 0 ? " zero" : "") + '" style="height:' + (he || 2) + 'px" title="外查 ' + r.external_points + '"></div>' +
+      '<div class="bar ai' + (ha === 0 ? " zero" : "") + '" style="height:' + (ha || 2) + 'px" title="AI ' + r.ai_points + '"></div>' +
+      '</div><div class="d">' + day.slice(5) + "</div>";
+    chart.appendChild(col);
+  });
+  $("trend-max").textContent = "峰值 " + max + " 点/日";
+}
+
+function renderUsers(users) {
+  var tbody = $("users-body");
+  tbody.innerHTML = "";
+  $("users-count").textContent = users.length + " 个账号";
+  if (!users.length) { tbody.innerHTML = '<tr><td colspan="8" class="empty">暂无用户</td></tr>'; return; }
+  users.forEach(function (u) {
+    var locked = u.locked_until && new Date(u.locked_until) > new Date();
+    var statusTag = u.is_disabled
+      ? '<span class="tag bad">已禁用</span>'
+      : (locked ? '<span class="tag warn">登录锁定</span>' : '<span class="tag ok">正常</span>');
+    if (u.is_admin) statusTag += ' <span class="tag unknown">管理员</span>';
+    var actions = "";
+    if (u.is_disabled) {
+      actions = '<button data-act="enable" data-id="' + u.id + '" data-name="' + u.username + '">启用</button>';
+    } else {
+      if (!u.is_admin) actions += '<button data-act="disable" data-id="' + u.id + '" data-name="' + u.username + '">禁用</button>';
+      if (locked || u.failed_attempts > 0) actions += '<button data-act="unlock" data-id="' + u.id + '" data-name="' + u.username + '">解锁</button>';
+    }
+    var tr = document.createElement("tr");
+    tr.innerHTML =
+      "<td>" + u.id + "</td>" +
+      "<td><b>" + escapeHtml(u.username) + "</b></td>" +
+      '<td class="mono">' + (u.created_at || "").slice(0, 16) + "</td>" +
+      "<td>" + (u.key_count > 0 ? '<span class="tag ok">BYO×' + u.key_count + "</span>" : '<span class="tag unknown">平台</span>') + "</td>" +
+      "<td>" + u.today_external + " / " + u.today_ai + "</td>" +
+      "<td>" + u.total_external + " / " + u.total_ai + "</td>" +
+      "<td>" + statusTag + "</td>" +
+      '<td class="row-actions">' + (actions || "—") + "</td>";
+    tbody.appendChild(tr);
+  });
+}
+
+function renderDetections(d) {
+  var dist = Object.keys(d.today_distribution).map(function (k) {
+    return '<span class="tag ' + verdictClass(k) + '">' + verdictLabel(k) + " " + d.today_distribution[k] + "</span>";
+  }).join(" ");
+  $("det-dist").innerHTML = dist || "今日暂无检测";
+  var tbody = $("det-body");
+  tbody.innerHTML = "";
+  if (!d.recent.length) { tbody.innerHTML = '<tr><td colspan="3" class="empty">暂无记录</td></tr>'; return; }
+  d.recent.forEach(function (r) {
+    var tr = document.createElement("tr");
+    tr.innerHTML =
+      '<td class="mono">' + (r.checked_at || "").replace("T", " ").slice(0, 19) + "</td>" +
+      "<td><b>" + escapeHtml(r.hostname) + "</b></td>" +
+      '<td><span class="tag ' + verdictClass(r.verdict) + '">' + verdictLabel(r.verdict) + "</span></td>";
+    tbody.appendChild(tr);
+  });
+}
+
+function renderRegs(rows) {
+  var tbody = $("reg-body");
+  tbody.innerHTML = "";
+  if (!rows.length) { tbody.innerHTML = '<tr><td colspan="3" class="empty">近 7 天无注册记录</td></tr>'; return; }
+  rows.forEach(function (r) {
+    var tr = document.createElement("tr");
+    tr.innerHTML =
+      '<td class="mono">' + escapeHtml(r.ip) + "</td>" +
+      '<td class="mono">' + r.day + "</td>" +
+      "<td>" + (r.count >= 3 ? '<span class="tag warn">' + r.count + "</span>" : r.count) + "</td>";
+    tbody.appendChild(tr);
+  });
+}
+
+function escapeHtml(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+
+function loadAll() {
+  return Promise.all([
+    fetchJSON("/api/admin/overview"),
+    fetchJSON("/api/admin/usage/daily?days=14"),
+    fetchJSON("/api/admin/users"),
+    fetchJSON("/api/admin/detections?limit=50"),
+    fetchJSON("/api/admin/registrations?days=7")
+  ]).then(function (rs) {
+    if (!rs[0].ok) { throw new Error(rs[0].data.error.message); }
+    renderOverview(rs[0].data);
+    renderTrend(rs[1].data.series || []);
+    renderUsers(rs[2].data.users || []);
+    renderDetections(rs[3].data);
+    renderRegs(rs[4].data.rows || []);
+  }).catch(function (e) {
+    gate("加载失败", String(e.message || e), false);
+  });
+}
+
+/* ---------- 用户操作（毛玻璃确认） ---------- */
+var pendingAction = null;
+$("users-body").addEventListener("click", function (ev) {
+  var btn = ev.target.closest("button[data-act]");
+  if (!btn) return;
+  pendingAction = { act: btn.dataset.act, id: btn.dataset.id, name: btn.dataset.name };
+  var actText = { disable: "禁用", enable: "启用", unlock: "清除锁定" }[pendingAction.act];
+  $("modal-title").textContent = actText + "账号";
+  $("modal-msg").textContent = "确定对用户「" + pendingAction.name + "」执行" + actText + "吗？该操作即时生效。";
+  $("modal").classList.add("show");
+});
+$("modal-cancel").onclick = function () { $("modal").classList.remove("show"); pendingAction = null; };
+$("modal").addEventListener("click", function (ev) { if (ev.target === $("modal")) { $("modal").classList.remove("show"); pendingAction = null; } });
+$("modal-ok").onclick = function () {
+  if (!pendingAction) return;
+  var p = pendingAction;
+  $("modal").classList.remove("show");
+  pendingAction = null;
+  fetch("/api/admin/users/" + p.id + "/" + p.act, { method: "POST" })
+    .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+    .then(function (res) {
+      if (!res.ok) { alert("操作失败：" + (res.data.error && res.data.error.message || "未知错误")); return; }
+      loadAll();
+    }).catch(function () { alert("网络错误，请重试"); });
+};
+
+$("refresh-btn").onclick = function () { loadAll(); };
+
+/* ---------- 启动 ---------- */
+checkAuth().then(function (ok) { if (ok) return loadAll(); });
+</script>
+</body>
+</html>

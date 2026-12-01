@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% load workspace_extras %}
+{% block title %}数据预览 - 数据工坊{% endblock %}
+{% block content %}
+<section class="preview-stack">
+  <article class="card preview-header">
+    <div class="eyebrow">Data Preview</div>
+    <div class="file-title-row">
+      <h1 class="title preview-title">{{ data_file.original_name }}</h1>
+      <span class="version-badge version-badge-large">v{{ data_file.version }}</span>
+    </div>
+    <p class="muted preview-meta-line">
+      文件类型：{{ data_file.file_type|upper }} ·
+      行数：{{ data_file.row_count }} ·
+      列数：{{ data_file.col_count }} ·
+      上传时间：{{ data_file.uploaded_at|date:"Y-m-d H:i:s" }}
+    </p>
+
+    <form action="{% url 'workspace:update_note' data_file.id %}" method="post" class="note-inline-form">
+      {% csrf_token %}
+      <label for="{{ note_form.note.id_for_label }}" class="note-inline-label">文件备注</label>
+      {{ note_form.note }}
+      <button type="submit" class="btn">保存</button>
+    </form>
+
+    <div class="action-row">
+      <a class="btn" href="{% url 'workspace:dashboard' %}">返回仪表盘</a>
+      <a class="btn btn-primary" href="{% url 'workspace:analysis' data_file.id %}">进入分析结果页</a>
+    </div>
+  </article>
+
+  <article class="card">
+    <div class="section-heading">
+      <h2>列信息</h2>
+      <span class="muted">共 {{ data_file.columns_meta|length }} 列</span>
+    </div>
+    <div class="meta-grid">
+      {% for col in data_file.columns_meta %}
+      <div class="meta-chip">
+        <strong>{{ col.name }}</strong>
+        <span>{{ col.dtype }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </article>
+
+  <article class="card">
+    <div class="section-heading">
+      <h2>前 20 行预览</h2>
+    </div>
+    <div class="table-wrap">
+      <table class="preview-table">
+        <thead>
+          <tr>
+            {% for name in column_names %}
+            <th>{{ name }}</th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in preview_rows %}
+          <tr>
+            {% for name in column_names %}
+            <td>{{ row|get_item:name }}</td>
+            {% endfor %}
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="{{ column_names|length }}">文件为空，暂无可预览内容。</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </article>
+</section>
+{% endblock %}

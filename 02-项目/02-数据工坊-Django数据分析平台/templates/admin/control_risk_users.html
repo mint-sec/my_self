@@ -1,0 +1,57 @@
+﻿{% extends "admin/base_site.html" %}
+
+{% block admin_page_content %}
+<section class="control-page">
+  <article class="control-hero">
+    <div>
+      <div class="eyebrow">Risk Users</div>
+      <h1>风险用户</h1>
+      <p>聚合高危上传、可疑上传和短时间高频上传用户，由管理员手动冻结或恢复。</p>
+    </div>
+  </article>
+
+  <div class="risk-user-grid">
+    {% for row in rows %}
+    <article class="risk-user-card risk-card-{{ row.risk_level }}">
+      <div class="risk-user-head">
+        <div>
+          <h2>{{ row.user.username }}</h2>
+          <p>{{ row.user.email|default:"未填写邮箱" }}</p>
+        </div>
+        <span class="risk-badge risk-{{ row.risk_level }}">
+          {% if row.risk_level == "frozen" %}已冻结{% else %}{{ row.risk_level }}{% endif %}
+        </span>
+      </div>
+      <div class="risk-metrics">
+        <div><strong>{{ row.uploads_5m }}</strong><span>5 分钟</span></div>
+        <div><strong>{{ row.uploads_1h }}</strong><span>1 小时</span></div>
+        <div><strong>{{ row.uploads_24h }}</strong><span>24 小时</span></div>
+        <div><strong>{{ row.high_risk_count }}</strong><span>高危</span></div>
+      </div>
+      <div class="risk-reason-list">
+        {% for risk in row.recent_risks %}
+        <p>{{ risk.created_at|date:"m-d H:i" }} · {{ risk.original_filename }} · {{ risk.risk_reasons|join:"；"|default:risk.reject_reason }}</p>
+        {% empty %}
+        <p>该用户因账号状态或高频上传进入列表。</p>
+        {% endfor %}
+      </div>
+      <form method="post" action="{% url 'admin:control_toggle_user' row.user.id %}" class="inline-action-form">
+        {% csrf_token %}
+        {% if row.user.is_active %}
+        <input type="hidden" name="action" value="freeze">
+        <input type="hidden" name="reason" value="管理员在风险用户页手动冻结">
+        <button type="submit" class="btn btn-danger">冻结用户</button>
+        {% else %}
+        <input type="hidden" name="action" value="enable">
+        <input type="hidden" name="reason" value="管理员在风险用户页解除冻结">
+        <button type="submit" class="btn btn-primary">启用用户</button>
+        {% endif %}
+      </form>
+    </article>
+    {% empty %}
+    <article class="panel-card"><p class="empty-copy">暂无风险用户。</p></article>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}
+

@@ -1,0 +1,94 @@
+﻿{% extends "admin/base_site.html" %}
+
+{% block admin_page_content %}
+<section class="control-page">
+  <article class="control-hero">
+    <div>
+      <div class="eyebrow">Users</div>
+      <h1>用户管理</h1>
+      <p>查看用户状态、上传摘要和风险等级。冻结用户只停用登录，历史数据保留。</p>
+    </div>
+  </article>
+
+  <form method="get" class="control-filter-bar">
+    <label>
+      <span>搜索</span>
+      <input type="search" name="q" value="{{ query }}" placeholder="用户名或邮箱">
+    </label>
+    <label>
+      <span>账号状态</span>
+      <select name="status">
+        <option value="">全部</option>
+        <option value="active" {% if status_filter == "active" %}selected{% endif %}>启用</option>
+        <option value="frozen" {% if status_filter == "frozen" %}selected{% endif %}>冻结</option>
+      </select>
+    </label>
+    <label>
+      <span>风险等级</span>
+      <select name="risk">
+        <option value="">全部</option>
+        {% for value, label in risk_choices %}
+        <option value="{{ value }}" {% if risk_filter == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button type="submit" class="btn btn-primary">筛选</button>
+    <a class="btn btn-ghost" href="{% url 'admin:control_users' %}">清空</a>
+  </form>
+
+  <div class="control-table-wrap">
+    <table class="control-table">
+      <thead>
+        <tr>
+          <th>用户</th>
+          <th>状态</th>
+          <th>风险</th>
+          <th>上传摘要</th>
+          <th>最近上传</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td>
+            <strong>{{ row.user.username }}</strong>
+            <span>{{ row.user.email|default:"未填写邮箱" }}</span>
+          </td>
+          <td>
+            {% if row.user.is_active %}
+            <span class="state-badge state-ok">启用</span>
+            {% else %}
+            <span class="state-badge state-danger">冻结</span>
+            {% endif %}
+          </td>
+          <td><span class="risk-badge risk-{{ row.risk_level }}">{{ row.risk_label }}</span></td>
+          <td>
+            <span>成功文件 {{ row.upload_count }} 个</span>
+            <span>审计 {{ row.audit_count }} 次 · 高危 {{ row.high_risk_count }} 次</span>
+          </td>
+          <td>{{ row.last_upload_at|date:"Y-m-d H:i"|default:"暂无" }}</td>
+          <td>
+            <form method="post" action="{% url 'admin:control_toggle_user' row.user.id %}" class="inline-action-form">
+              {% csrf_token %}
+              {% if row.user.is_active %}
+              <input type="hidden" name="action" value="freeze">
+              <input type="hidden" name="reason" value="管理员手动冻结：风险检查">
+              <button type="submit" class="btn btn-danger">冻结</button>
+              {% else %}
+              <input type="hidden" name="action" value="enable">
+              <input type="hidden" name="reason" value="管理员手动启用">
+              <button type="submit" class="btn btn-primary">启用</button>
+              {% endif %}
+            </form>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6">暂无用户。</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+

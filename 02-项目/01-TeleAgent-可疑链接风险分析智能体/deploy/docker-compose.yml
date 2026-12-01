@@ -1,0 +1,78 @@
+# 可疑链接风险分析智能体 —— 公网部署编排
+#
+# 服务拓扑（mint-721.top 服务器实况定制版：443 由宿主 nginx 占用并反代）：
+#   app    : FastAPI（单 worker，SQLite WAL），出站代理指向 mihomo，
+#            宿主端口 127.0.0.1:8010（仅回环，由宿主 nginx 反代公网）
+#   mihomo : 出站代理（仅 VT/urlscan/DeepSeek/OpenPhish 走机场订阅，其余直连）
+#   TLS    : 宿主 nginx + certbot（见 deploy/README.md 的 nginx 配置节）
+#
+# 首次部署：
+#   1) 生成密钥写入 .env.deploy（MASTER_KEY/JWT_SECRET/ADMIN_*，见 README）
+#   2) 编辑 mihomo/config.yaml，把 <你的订阅URL> 换成机场订阅地址
+#   3) docker compose --env-file .env.deploy up -d --build
+#   4) docker compose --env-file .env.deploy logs -f app  （观察启动）
+
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    container_name: linkguard-app
+    restart: unless-stopped
+    ports:
+      # 仅绑定宿主机回环：公网不可直达，由宿主 nginx 反代（proxy_pass 127.0.0.1:8010）
+      - "127.0.0.1:8010:8000"
+    environment:
+      # ---- 认证模式（V5） ----
+      AUTH_ENABLED: "1"
+      MASTER_KEY: ${MASTER_KEY:?请在 .env.deploy 配置 MASTER_KEY}
+      JWT_SECRET: ${JWT_SECRET:?请在 .env.deploy 配置 JWT_SECRET（>=16字符）}
+      JWT_EXPIRE_HOURS: ${JWT_EXPIRE_HOURS:-2}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:?请配置管理员用户名}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?请配置管理员密码}
+      # ---- 平台体验 key（你的个人 key；用户注册后消耗其额度） ----
+      VIRUSTOTAL_API_KEY: ${VIRUSTOTAL_API_KEY:-}
+      URLSCAN_API_KEY: ${URLSCAN_API_KEY:-}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      # ---- 出站代理：仅境外情报源走 mihomo ----
+      HTTP_PROXY: "http://mihomo:7890"
+      HTTPS_PROXY: "http://mihomo:7890"
+      NO_PROXY: "localhost,127.0.0.1,mihomo"
+      # ---- 存储（卷内持久化） ----
+      THREAT_DB_PATH: /app/data/threats.db
+      AUTH_DB_PATH: /app/data/threats.db
+      AUTO_SEED: "1"
+      # ---- 体验额度（默认值见 app/config.py，可覆盖） ----
+      QUOTA_EXTERNAL_BURST: ${QUOTA_EXTERNAL_BURST:-5}
+      QUOTA_EXTERNAL_WINDOW: ${QUOTA_EXTERNAL_WINDOW:-30}
+      QUOTA_EXTERNAL_DAILY: ${QUOTA_EXTERNAL_DAILY:-60}
+      QUOTA_AI_WINDOW: ${QUOTA_AI_WINDOW:-20}
+      QUOTA_AI_DAILY: ${QUOTA_AI_DAILY:-100}
+      RL_ANALYZE_PER_MINUTE: ${RL_ANALYZE_PER_MINUTE:-6}
+      RL_DEEP_PER_MINUTE: ${RL_DEEP_PER_MINUTE:-2}
+      RL_REGISTRATIONS_PER_IP_DAILY: ${RL_REGISTRATIONS_PER_IP_DAILY:-5}
+    volumes:
+      - app_data:/app/data
+    depends_on:
+      mihomo:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+  mihomo:
+    image: metacubex/mihomo:v1.18.8
+    container_name: linkguard-mihomo
+    restart: unless-stopped
+    # 仅容器网络内可达（不映射端口到宿主机）
+    volumes:
+      - ./mihomo/config.yaml:/root/.config/mihomo/config.yaml:ro
+      # 订阅缓存持久化到宿主机：容器重启用上次缓存冷启动，订阅偶发不可达也不至于零节点
+      - ./mihomo/providers:/root/.config/mihomo/providers
+    # 健康检查由 app 侧自然完成：代理不可达 → 外查返回 check_failed，被动层不受影响
+
+volumes:
+  app_data:

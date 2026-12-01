@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Phase 2：用户系统与安全 — 数据工坊学习资料</title>
+  <style>
+:root {
+  --bg: #fdf6e3;
+  --bg-code: #eee8d5;
+  --text: #586e75;
+  --heading: #2c3e50;
+  --accent: #b58900;
+  --border: #d3c7a6;
+  --link: #268bd2;
+  --tag-bg: #f0e6cc;
+  --tag-text: #6c71c4;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.8;
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem 4rem;
+}
+
+h1 { font-size: 2rem; color: var(--heading); border-bottom: 3px solid var(--accent); padding-bottom: 0.5rem; margin: 2rem 0 1rem; }
+h2 { font-size: 1.5rem; color: var(--heading); margin: 2.5rem 0 1rem; padding-left: 0.5rem; border-left: 4px solid var(--accent); }
+h3 { font-size: 1.2rem; color: var(--heading); margin: 1.8rem 0 0.8rem; }
+h4 { font-size: 1.05rem; color: #7a6e5c; margin: 1.2rem 0 0.6rem; }
+
+p { margin: 0.8rem 0; }
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+strong { color: #cb4b16; }
+em { color: #859900; }
+
+blockquote {
+  border-left: 4px solid var(--accent);
+  background: #fdf0d5;
+  margin: 1rem 0;
+  padding: 0.6rem 1rem;
+  border-radius: 0 6px 6px 0;
+}
+
+code {
+  background: var(--tag-bg);
+  color: var(--tag-text);
+  padding: 0.15em 0.4em;
+  border-radius: 3px;
+  font-family: "Cascadia Code", "Fira Code", "JetBrains Mono", "Consolas", monospace;
+  font-size: 0.9em;
+}
+
+pre {
+  background: #fdf6e3;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1rem 1.2rem;
+  overflow-x: auto;
+  margin: 1rem 0;
+  line-height: 1.5;
+}
+
+pre code {
+  background: none;
+  color: inherit;
+  padding: 0;
+  font-size: 0.85em;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 1rem 0;
+  font-size: 0.95em;
+}
+th, td {
+  border: 1px solid var(--border);
+  padding: 0.6rem 0.8rem;
+  text-align: left;
+}
+th {
+  background: #f0e6cc;
+  color: var(--heading);
+  font-weight: 600;
+}
+tr:nth-child(even) { background: #fdf8ed; }
+
+hr {
+  border: none;
+  border-top: 2px dashed var(--border);
+  margin: 2rem 0;
+}
+
+ul, ol { margin: 0.6rem 0 0.6rem 1.5rem; }
+li { margin: 0.3rem 0; }
+
+/* Table of Contents */
+.toc {
+  background: #fdf8ed;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1.2rem 1.5rem;
+  margin: 1.5rem 0;
+}
+.toc h3 { margin-top: 0; }
+.toc ol { margin-left: 1.2rem; }
+.toc a { color: var(--text); font-weight: 500; }
+
+/* Code highlighting – warm theme */
+.highlight .hll { background-color: #eee8d5 }
+.highlight .c { color: #93a1a1; font-style: italic } /* Comment */
+.highlight .k { color: #859900; font-weight: bold } /* Keyword */
+.highlight .o { color: #657b83 } /* Operator */
+.highlight .s { color: #2aa198 } /* String */
+.highlight .n { color: #657b83 } /* Name */
+.highlight .p { color: #586e75 } /* Punctuation */
+.highlight .nb { color: #b58900 } /* Builtin */
+.highlight .nf { color: #268bd2 } /* Function */
+.highlight .nc { color: #268bd2 } /* Class */
+.highlight .nd { color: #6c71c4 } /* Decorator */
+.highlight .mi { color: #d33682 } /* Number */
+.highlight .bp { color: #586e75 } /* Builtin pseudo */
+.highlight .fm { color: #268bd2 } /* Function method */
+.highlight .kc { color: #859900 } /* Keyword constant */
+.highlight .ow { color: #859900; font-weight: bold } /* Operator word */
+.highlight .cp { color: #93a1a1; font-style: italic } /* Comment preproc */
+.highlight .cs { color: #93a1a1; font-style: italic } /* Comment special */
+.highlight .gd { color: #dc322f } /* Diff delete */
+.highlight .gi { color: #859900 } /* Diff insert */
+.highlight .gu { color: #b58900 } /* Diff heading */
+.highlight .kn { color: #859900; font-weight: bold } /* Keyword namespace */
+.highlight .nt { color: #268bd2 } /* Name tag */
+.highlight .nv { color: #6c71c4 } /* Name variable */
+.highlight .vc { color: #6c71c4 } /* Name variable class */
+.highlight .vg { color: #6c71c4 } /* Name variable global */
+.highlight .vi { color: #6c71c4 } /* Name variable instance */
+.highlight .na { color: #2aa198 } /* Name attribute */
+.highlight .ne { color: #dc322f } /* Name exception */
+
+@media print {
+  body { max-width: 100%; padding: 1rem; }
+  pre, .toc { break-inside: avoid; }
+}
+
+@media (max-width: 600px) {
+  body { padding: 1rem; font-size: 0.95rem; }
+  h1 { font-size: 1.5rem; }
+  h2 { font-size: 1.2rem; }
+  table { font-size: 0.85rem; }
+  th, td { padding: 0.4rem; }
+}
+</style>
+</head>
+<body>
+
+<h1>Phase 2：用户系统与安全 — 学习资料</h1>
+<p style="color: #93a1a1;">日期：2026-05-22 · 数据工坊项目 · Django auth &amp; sessions 深度讲解</p>
+
+<h1 id="phase-2">Phase 2：用户系统与安全 — 学习资料</h1>
+<blockquote>
+<p>日期：2026-05-22<br />
+对应阶段：Phase 2（用户认证）<br />
+前置阅读：docs/Phase1学习资料.md</p>
+</blockquote>
+<hr />
+<h2 id="phase-2_1">一、Phase 2 代码总览</h2>
+<h3 id="_1">涉及文件</h3>
+<div class="codehilite"><pre><span></span><code><span class="n">apps</span><span class="o">/</span><span class="n">accounts</span><span class="o">/</span>
+<span class="err">├──</span><span class="w"> </span><span class="n">views</span><span class="p">.</span><span class="n">py</span><span class="w">        </span><span class="p">#</span><span class="w"> </span><span class="err">登录</span><span class="o">/</span><span class="err">注册</span><span class="o">/</span><span class="err">退出</span><span class="o">/</span><span class="err">注销</span><span class="w"> </span><span class="err">四个视图</span>
+<span class="err">├──</span><span class="w"> </span><span class="n">forms</span><span class="p">.</span><span class="n">py</span><span class="w">        </span><span class="p">#</span><span class="w"> </span><span class="n">LoginForm</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">RegisterForm</span><span class="err">（继承</span><span class="w"> </span><span class="n">Django</span><span class="w"> </span><span class="err">内置表单）</span>
+<span class="err">├──</span><span class="w"> </span><span class="n">urls</span><span class="p">.</span><span class="n">py</span><span class="w">         </span><span class="p">#</span><span class="w"> </span><span class="n">accounts</span><span class="w"> </span><span class="err">命名空间路由</span>
+<span class="err">└──</span><span class="w"> </span><span class="n">tests</span><span class="p">.</span><span class="n">py</span><span class="w">        </span><span class="p">#</span><span class="w"> </span><span class="mh">5</span><span class="w"> </span><span class="err">个测试用例</span>
+
+<span class="n">templates</span><span class="o">/</span><span class="n">accounts</span><span class="o">/</span>
+<span class="err">├──</span><span class="w"> </span><span class="n">login</span><span class="p">.</span><span class="n">html</span><span class="w">      </span><span class="p">#</span><span class="w"> </span><span class="err">登录表单</span>
+<span class="err">└──</span><span class="w"> </span><span class="n">register</span><span class="p">.</span><span class="n">html</span><span class="w">   </span><span class="p">#</span><span class="w"> </span><span class="err">注册表单</span>
+
+<span class="n">templates</span><span class="o">/</span><span class="n">base</span><span class="p">.</span><span class="n">html</span><span class="w"> </span><span class="p">#</span><span class="w"> </span><span class="err">导航栏：登录态切换</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="err">退出按钮（</span><span class="n">POST</span><span class="w"> </span><span class="err">表单）</span>
+</code></pre></div>
+
+<h3 id="_2">四个视图速查</h3>
+<table>
+<thead>
+<tr>
+<th>视图</th>
+<th>URL</th>
+<th>方法</th>
+<th>保护</th>
+<th>核心操作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>login_view</code></td>
+<td><code>/accounts/login/</code></td>
+<td>GET/POST</td>
+<td>无（已登录自动跳转）</td>
+<td><code>authenticate()</code> → <code>login()</code> → 写 session</td>
+</tr>
+<tr>
+<td><code>register_view</code></td>
+<td><code>/accounts/register/</code></td>
+<td>GET/POST</td>
+<td>无（已登录自动跳转）</td>
+<td><code>UserCreationForm.save()</code> → <code>login()</code> → 写 session</td>
+</tr>
+<tr>
+<td><code>logout_view</code></td>
+<td><code>/accounts/logout/</code></td>
+<td><strong>仅 POST</strong></td>
+<td><code>@login_required</code></td>
+<td><code>logout()</code> → 删 session 记录</td>
+</tr>
+<tr>
+<td><code>deactivate_view</code></td>
+<td><code>/accounts/deactivate/</code></td>
+<td><strong>仅 POST</strong></td>
+<td><code>@login_required</code></td>
+<td><code>is_active=False</code> → <code>logout()</code></td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="_3">二、核心概念一：密码哈希（注册链路）</h2>
+<h3 id="21">2.1 注册流程</h3>
+<div class="codehilite"><pre><span></span><code><span class="n">浏览器</span><span class="w"> </span><span class="n">POST</span><span class="w"> </span><span class="o">/</span><span class="n">accounts</span><span class="o">/</span><span class="n">register</span><span class="o">/</span>
+<span class="w">  </span><span class="err">│</span><span class="w"> </span><span class="n">username</span><span class="o">=</span><span class="n">bob</span><span class="o">&amp;</span><span class="n">email</span><span class="o">=</span><span class="n">bob</span><span class="nv">@mail</span><span class="p">.</span><span class="n">com</span><span class="o">&amp;</span><span class="n">password1</span><span class="o">=</span><span class="n">SafePass123</span><span class="err">!</span><span class="o">&amp;</span><span class="n">password2</span><span class="o">=</span><span class="n">SafePass123</span><span class="err">!</span>
+<span class="w">  </span><span class="err">▼</span>
+<span class="n">RegisterForm</span><span class="p">(</span><span class="n">request</span><span class="p">.</span><span class="n">POST</span><span class="p">)</span>
+<span class="w">  </span><span class="err">│</span><span class="w"> </span><span class="n">is_valid</span><span class="p">()</span><span class="w"> </span><span class="n">四层校验</span><span class="err">：</span>
+<span class="w">  </span><span class="err">│</span><span class="w">   </span><span class="n">①</span><span class="w"> </span><span class="n">用户名非空</span><span class="err">、</span><span class="n">不重复</span>
+<span class="w">  </span><span class="err">│</span><span class="w">   </span><span class="n">②</span><span class="w"> </span><span class="n">邮箱格式正确</span>
+<span class="w">  </span><span class="err">│</span><span class="w">   </span><span class="n">③</span><span class="w"> </span><span class="n">两次密码一致</span>
+<span class="w">  </span><span class="err">│</span><span class="w">   </span><span class="n">④</span><span class="w"> </span><span class="n">密码强度</span><span class="err">（≥</span><span class="mi">8</span><span class="n">位</span><span class="err">，</span><span class="n">不能纯数字</span><span class="err">）</span>
+<span class="w">  </span><span class="err">▼</span>
+<span class="n">form</span><span class="p">.</span><span class="k">save</span><span class="p">()</span>
+<span class="w">  </span><span class="err">│</span><span class="w"> </span><span class="n">UserCreationForm</span><span class="p">.</span><span class="k">save</span><span class="p">()</span><span class="w"> </span><span class="n">调用</span><span class="w"> </span><span class="k">user</span><span class="p">.</span><span class="n">set_password</span><span class="p">(</span><span class="ss">&quot;SafePass123!&quot;</span><span class="p">)</span>
+<span class="w">  </span><span class="err">│</span><span class="w">   </span><span class="err">→</span><span class="w"> </span><span class="n">PBKDF2</span><span class="w"> </span><span class="n">算法</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">随机盐</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">260</span><span class="p">,</span><span class="mi">000</span><span class="w"> </span><span class="n">次迭代</span>
+<span class="w">  </span><span class="err">│</span><span class="w">   </span><span class="err">→</span><span class="w"> </span><span class="nl">输出</span><span class="p">:</span><span class="w"> </span><span class="ss">&quot;pbkdf2_sha256$260000$随机盐$64位哈希值&quot;</span>
+<span class="w">  </span><span class="err">│</span><span class="w">   </span><span class="err">→</span><span class="w"> </span><span class="n">存入</span><span class="w"> </span><span class="n">auth_user</span><span class="p">.</span><span class="n">password</span><span class="w"> </span><span class="n">列</span>
+<span class="w">  </span><span class="err">▼</span>
+<span class="n">login</span><span class="p">(</span><span class="n">request</span><span class="p">,</span><span class="w"> </span><span class="k">user</span><span class="p">)</span>
+<span class="w">  </span><span class="err">│</span><span class="w"> </span><span class="n">写</span><span class="w"> </span><span class="k">session</span><span class="err">（</span><span class="n">详见</span><span class="w"> </span><span class="mf">2.3</span><span class="err">）</span>
+<span class="w">  </span><span class="err">▼</span>
+<span class="n">重定向到</span><span class="w"> </span><span class="o">/</span><span class="n">dashboard</span><span class="o">/</span>
+</code></pre></div>
+
+<h3 id="22">2.2 为什么密码不能明文存储</h3>
+<p><strong>哈希是单向函数</strong>：<code>password → hash</code> 容易，<code>hash → password</code> 计算上不可能。</p>
+<p>数据库泄露的三种常见场景：<br />
+1. <code>db.sqlite3</code> 文件被下载（URL 配置错误暴露静态文件）<br />
+2. 数据库备份文件泄露<br />
+3. 服务器被入侵后数据库被拖走</p>
+<p><strong>明文存储的后果</strong>：以上任何情况，所有用户密码全裸。又因为大多数人多个网站共用密码，攻击者拿邮箱+密码去撞库，连锁失窃。</p>
+<p><strong>哈希存储的防线</strong>：攻击者拿到的是 <code>pbkdf2_sha256$260000$...</code>，反推不出原始密码。</p>
+<p>PBKDF2 为什么比 SHA256 更强？<strong>故意做慢</strong>（26 万次迭代）。SHA256 一秒能算 10 亿次，PBKDF2 一秒只能算几千次。暴力破解的成本差了十万倍。</p>
+<div class="codehilite"><pre><span></span><code>攻击者尝试破解一个密码：
+  SHA256:         10 亿次/秒 → 几秒试完常见密码
+  PBKDF2(260000): 5000 次/秒  → 同样工作量需要 55 小时
+</code></pre></div>
+
+<h3 id="23">2.3 那登录时怎么验证？</h3>
+<p><strong>永远不"解密"存储的哈希</strong>（解不了）。而是把用户输入再哈希一次，比对两个哈希值：</p>
+<div class="codehilite"><pre><span></span><code><span class="c1"># authenticate() 内部等价逻辑</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">authenticate</span><span class="p">(</span><span class="n">username</span><span class="p">,</span> <span class="n">password</span><span class="p">):</span>
+    <span class="n">user</span> <span class="o">=</span> <span class="n">User</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">username</span><span class="o">=</span><span class="n">username</span><span class="p">)</span>        <span class="c1"># 查用户</span>
+    <span class="n">stored_hash</span> <span class="o">=</span> <span class="n">user</span><span class="o">.</span><span class="n">password</span>                        <span class="c1"># 取存储的哈希</span>
+    <span class="k">if</span> <span class="n">stored_hash</span> <span class="o">==</span> <span class="n">make_password</span><span class="p">(</span><span class="n">password</span><span class="p">,</span> <span class="n">salt</span><span class="p">):</span>   <span class="c1"># 用同样算法再哈希一次</span>
+        <span class="k">return</span> <span class="n">user</span>                                    <span class="c1"># 匹配 → 成功</span>
+    <span class="k">return</span> <span class="kc">None</span>                                        <span class="c1"># 不匹配 → 失败</span>
+</code></pre></div>
+
+<hr />
+<h2 id="session">三、核心概念二：Session 机制（登录链路）</h2>
+<h3 id="31-loginrequest-user">3.1 <code>login(request, user)</code> 做了什么</h3>
+<p>就一句话的事情：</p>
+<div class="codehilite"><pre><span></span><code><span class="n">request</span><span class="o">.</span><span class="n">session</span><span class="p">[</span><span class="s2">&quot;_auth_user_id&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">user</span><span class="o">.</span><span class="n">pk</span><span class="p">)</span>
+</code></pre></div>
+
+<p>然后 Django sessions 框架自动完成：</p>
+<div class="codehilite"><pre><span></span><code><span class="nt">①</span><span class="w"> </span><span class="nt">序列化</span><span class="w"> </span><span class="p">{</span><span class="err">&quot;_auth_user_id&quot;:</span><span class="w"> </span><span class="err">&quot;1&quot;,</span><span class="w"> </span><span class="err">&quot;_auth_user_backend&quot;:</span><span class="w"> </span><span class="err">&quot;...&quot;</span><span class="p">}</span>
+<span class="nt">②</span><span class="w"> </span><span class="nt">写入</span><span class="w"> </span><span class="nt">django_session</span><span class="w"> </span><span class="nt">表</span>
+<span class="w">   </span><span class="nt">INSERT</span><span class="w"> </span><span class="nt">INTO</span><span class="w"> </span><span class="nt">django_session</span><span class="w"> </span><span class="o">(</span><span class="nt">session_key</span><span class="o">,</span><span class="w"> </span><span class="nt">session_data</span><span class="o">,</span><span class="w"> </span><span class="nt">expire_date</span><span class="o">)</span>
+<span class="w">   </span><span class="nt">VALUES</span><span class="w"> </span><span class="o">(</span><span class="s2">&quot;a7f3b2c9d1e5...&quot;</span><span class="o">,</span><span class="w"> </span><span class="s2">&quot;加密后的session数据&quot;</span><span class="o">,</span><span class="w"> </span><span class="s2">&quot;2026-06-05 12:00:00&quot;</span><span class="o">)</span>
+<span class="nt">③</span><span class="w"> </span><span class="nt">通过</span><span class="w"> </span><span class="nt">Set-Cookie</span><span class="w"> </span><span class="nt">响应头</span><span class="err">，</span><span class="nt">把</span><span class="w"> </span><span class="nt">sessionid</span><span class="w"> </span><span class="nt">写进浏览器</span>
+<span class="w">   </span><span class="nt">Set-Cookie</span><span class="o">:</span><span class="w"> </span><span class="nt">sessionid</span><span class="o">=</span><span class="nt">a7f3b2c9d1e5</span><span class="o">...;</span><span class="w"> </span><span class="nt">HttpOnly</span><span class="o">;</span><span class="w"> </span><span class="nt">SameSite</span><span class="o">=</span><span class="nt">Lax</span>
+</code></pre></div>
+
+<h3 id="32">3.2 下次请求怎么认出用户</h3>
+<div class="codehilite"><pre><span></span><code><span class="n">浏览器请求</span><span class="w"> </span><span class="o">/</span><span class="n">dashboard</span><span class="o">/</span>
+<span class="w">  </span><span class="err">│</span><span class="w"> </span><span class="nl">Cookie</span><span class="p">:</span><span class="w"> </span><span class="n">sessionid</span><span class="o">=</span><span class="n">a7f3b2c9d1e5</span><span class="p">...</span>
+<span class="w">  </span><span class="err">▼</span>
+<span class="n">SessionMiddleware</span><span class="err">（</span><span class="n">请求阶段</span><span class="err">）</span>
+<span class="w">  </span><span class="err">│</span><span class="w"> </span><span class="n">读</span><span class="w"> </span><span class="n">cookie</span><span class="w"> </span><span class="n">中的</span><span class="w"> </span><span class="n">sessionid</span>
+<span class="w">  </span><span class="err">│</span><span class="w"> </span><span class="k">SELECT</span><span class="w"> </span><span class="n">session_data</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">django_session</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">session_key</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ss">&quot;a7f3b2c9d1e5...&quot;</span>
+<span class="w">  </span><span class="err">│</span><span class="w"> </span><span class="n">反序列化</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="err">{</span><span class="ss">&quot;_auth_user_id&quot;</span><span class="err">:</span><span class="w"> </span><span class="ss">&quot;1&quot;</span><span class="p">,</span><span class="w"> </span><span class="p">...</span><span class="err">}</span>
+<span class="w">  </span><span class="err">│</span><span class="w"> </span><span class="n">挂到</span><span class="w"> </span><span class="n">request</span><span class="p">.</span><span class="k">session</span>
+<span class="w">  </span><span class="err">▼</span>
+<span class="n">AuthenticationMiddleware</span><span class="err">（</span><span class="n">请求阶段</span><span class="err">）</span>
+<span class="w">  </span><span class="err">│</span><span class="w"> </span><span class="n">读</span><span class="w"> </span><span class="n">request</span><span class="p">.</span><span class="k">session</span><span class="o">[</span><span class="n">&quot;_auth_user_id&quot;</span><span class="o">]</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="ss">&quot;1&quot;</span>
+<span class="w">  </span><span class="err">│</span><span class="w"> </span><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">auth_user</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span>
+<span class="w">  </span><span class="err">│</span><span class="w"> </span><span class="n">得到</span><span class="w"> </span><span class="k">User</span><span class="w"> </span><span class="n">对象</span>
+<span class="w">  </span><span class="err">│</span><span class="w"> </span><span class="n">request</span><span class="p">.</span><span class="k">user</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&lt;</span><span class="k">User</span><span class="err">:</span><span class="w"> </span><span class="n">alice</span><span class="o">&gt;</span>
+<span class="w">  </span><span class="err">▼</span>
+<span class="nv">@login_required</span>
+<span class="w">  </span><span class="err">│</span><span class="w"> </span><span class="n">request</span><span class="p">.</span><span class="k">user</span><span class="p">.</span><span class="n">is_authenticated</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="k">True</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="n">放行</span>
+<span class="w">  </span><span class="err">▼</span>
+<span class="n">dashboard_view</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>
+</code></pre></div>
+
+<h3 id="33-cookie-sessionid-user_id">3.3 为什么 cookie 里存随机 sessionid 而不是 user_id</h3>
+<table>
+<thead>
+<tr>
+<th>方案</th>
+<th>cookie 内容</th>
+<th>安全性</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>存 user_id</td>
+<td><code>user_id=1</code></td>
+<td>用户打开 F12 改成 <code>user_id=2</code> → 就是 user 2</td>
+</tr>
+<tr>
+<td>存 sessionid</td>
+<td><code>sessionid=a7f3b2c9...</code></td>
+<td>想伪装成 user 2，必须猜到一个<strong>真实存在且未过期</strong>的 session key（32 位随机字符串）</td>
+</tr>
+</tbody>
+</table>
+<p><strong>设计原则</strong>：cookie 只存 key（无意义的随机串），真正的数据（user_id）锁在服务端 <code>django_session</code> 表里。用户能改 cookie，但改不出别人正在用的合法 session key。</p>
+<hr />
+<h2 id="_4">四、核心概念三：退出与注销</h2>
+<h3 id="41-logoutrequest">4.1 退出：<code>logout(request)</code></h3>
+<div class="codehilite"><pre><span></span><code><span class="c1"># Django 源码等价逻辑</span>
+<span class="n">request</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">flush</span><span class="p">()</span>
+<span class="c1"># → DELETE FROM django_session WHERE session_key = &quot;a7f3b2c9...&quot;</span>
+<span class="c1"># → 浏览器下次带同一个 cookie 来 → 查表找不到 → 视为未登录</span>
+</code></pre></div>
+
+<p>一次退出只影响当前 session。如果用户在 Chrome 和 Firefox 都登录了，退出 Chrome 不影响 Firefox——因为两个浏览器存的是不同的 <code>sessionid</code>。</p>
+<h3 id="42-vs">4.2 注销 vs 退出</h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>退出 (logout)</th>
+<th>注销 (deactivate)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>操作</td>
+<td>删 session 记录</td>
+<td><code>user.is_active = False</code> + 删 session</td>
+</tr>
+<tr>
+<td>auth_user 表</td>
+<td>不变</td>
+<td><code>is_active</code> 字段变为 0</td>
+</tr>
+<tr>
+<td>能否重新登录</td>
+<td>能</td>
+<td><strong>不能</strong>（<code>AuthenticationForm</code> 默认过滤 <code>is_active=False</code>）</td>
+</tr>
+<tr>
+<td>用户文件</td>
+<td>不受影响</td>
+<td>保留，管理员可见</td>
+</tr>
+</tbody>
+</table>
+<p>注销不物理删除 User 行：用户上传的文件、操作日志都通过 ForeignKey 关联着 User。物理删除会导致外键断裂。</p>
+<h3 id="43-post">4.3 为什么退出必须是 POST</h3>
+<p><code>GET /accounts/logout/</code> 的风险：</p>
+<div class="codehilite"><pre><span></span><code><span class="cm">&lt;!-- 恶意网站 / 论坛帖子中嵌入 --&gt;</span>
+<span class="p">&lt;</span><span class="nt">img</span> <span class="na">src</span><span class="o">=</span><span class="s">&quot;http://你的数据工坊/accounts/logout/&quot;</span><span class="p">&gt;</span>
+</code></pre></div>
+
+<p>浏览器打开恶意页面 → 自动发 GET 加载"图片" → 服务器执行退出 → session 被删 → 你被踢下线。</p>
+<p><code>&lt;img&gt;</code> 和 <code>&lt;a&gt;</code> 只能触发 GET 请求。POST 只能通过表单提交或 AJAX，跨域 POST 被浏览器同源策略拦截。</p>
+<p><strong>结论</strong>：任何"改变服务器状态"的操作（退出、删除、注销），都用 POST + CSRF token。</p>
+<hr />
+<h2 id="csrf">五、核心概念四：CSRF 防护</h2>
+<h3 id="51">5.1 攻击原理</h3>
+<p>CSRF = Cross-Site Request Forgery（跨站请求伪造）</p>
+<div class="codehilite"><pre><span></span><code>你已经登录了数据工坊<span class="w"> </span>→<span class="w"> </span>浏览器有<span class="w"> </span>sessionid<span class="w"> </span>cookie
+<span class="w">       </span>│
+<span class="w">       </span>▼
+打开另一个标签页，访问<span class="w"> </span>evil.com
+<span class="w">       </span>│
+<span class="w">       </span>▼
+evil.com<span class="w"> </span>有隐藏代码：
+<span class="w">  </span><span class="nt">&lt;form</span><span class="w"> </span><span class="na">action=</span><span class="s">&quot;http://数据工坊/accounts/deactivate/&quot;</span><span class="w"> </span><span class="na">method=</span><span class="s">&quot;POST&quot;</span><span class="w"> </span><span class="na">id=</span><span class="s">&quot;x&quot;</span><span class="nt">&gt;</span>
+<span class="w">  </span><span class="nt">&lt;/form&gt;</span>
+<span class="w">  </span><span class="nt">&lt;script&gt;</span>document.getElementById(&#39;x&#39;).submit();<span class="nt">&lt;/script&gt;</span>
+<span class="w">       </span>│
+<span class="w">       </span>▼
+浏览器自动发<span class="w"> </span>POST<span class="w"> </span>→<span class="w"> </span>cookie<span class="w"> </span>自动带上<span class="w"> </span>→<span class="w"> </span>服务器以为是&quot;你本人的操作&quot;
+<span class="w">       </span>│
+<span class="w">       </span>▼
+你的账号被注销了
+</code></pre></div>
+
+<p><strong>本质问题</strong>：浏览器 cookie 是"认域不认来源"。任何标签页向 <code>数据工坊</code> 发请求，cookie 都自动带。</p>
+<h3 id="52-django-csrf-token">5.2 Django 的防御：CSRF Token</h3>
+<p><strong>三步机制</strong>：</p>
+<div class="codehilite"><pre><span></span><code><span class="nx">①</span><span class="w"> </span><span class="nx">渲染页面时</span><span class="err">（</span><span class="nx">GET</span><span class="w"> </span><span class="nx">请求</span><span class="err">）</span>
+<span class="w">  </span><span class="p">{</span><span class="o">%</span><span class="w"> </span><span class="nx">csrf_token</span><span class="w"> </span><span class="o">%</span><span class="p">}</span><span class="w"> </span><span class="nx">生成随机字符串</span><span class="w"> </span><span class="s">&quot;X9k2Lm7Pq3...&quot;</span>
+<span class="w">  </span><span class="nx">一份存</span><span class="w"> </span><span class="nx">session</span><span class="err">（</span><span class="nx">服务端</span><span class="err">）</span>
+<span class="w">  </span><span class="nx">一份放进表单</span><span class="w"> </span><span class="p">&lt;</span><span class="nx">input</span><span class="w"> </span><span class="k">type</span><span class="p">=</span><span class="s">&quot;hidden&quot;</span><span class="w"> </span><span class="nx">name</span><span class="p">=</span><span class="s">&quot;csrfmiddlewaretoken&quot;</span><span class="w"> </span><span class="nx">value</span><span class="p">=</span><span class="s">&quot;X9k2Lm7Pq3...&quot;</span><span class="p">&gt;</span>
+
+<span class="nx">②</span><span class="w"> </span><span class="nx">用户提交表单时</span><span class="err">（</span><span class="nx">POST</span><span class="w"> </span><span class="nx">请求</span><span class="err">）</span>
+<span class="w">  </span><span class="nx">请求体带</span><span class="w"> </span><span class="nx">csrfmiddlewaretoken</span><span class="p">=</span><span class="nx">X9k2Lm7Pq3</span><span class="o">...</span>
+
+<span class="nx">③</span><span class="w"> </span><span class="nx">CsrfViewMiddleware</span><span class="w"> </span><span class="nx">比对</span>
+<span class="w">  </span><span class="nx">请求体</span><span class="w"> </span><span class="nx">token</span><span class="p">:</span><span class="w"> </span><span class="nx">X9k2Lm7Pq3</span><span class="o">...</span>
+<span class="w">  </span><span class="nx">session</span><span class="w"> </span><span class="nx">token</span><span class="p">:</span><span class="w"> </span><span class="nx">X9k2Lm7Pq3</span><span class="o">...</span>
+<span class="w">  </span><span class="nx">一致</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="nx">放行</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="nx">不一致</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="nx">HTTP</span><span class="w"> </span><span class="mi">403</span><span class="w"> </span><span class="nx">Forbidden</span>
+</code></pre></div>
+
+<h3 id="53-evilcom">5.3 为什么 evil.com 攻不破</h3>
+<p>evil.com 可以伪造表单、可以自动提交，但有一样东西<strong>绝对拿不到</strong>：</p>
+<blockquote>
+<p>CSRF token 有一份锁在 session 表里（服务端），evil.com 摸不到。</p>
+</blockquote>
+<p>evil.com 发的请求不带 token → 比对失败 → 403。</p>
+<h3 id="54-csrf_token">5.4 什么时候需要 <code>{% csrf_token %}</code></h3>
+<p><strong>判断标准</strong>：这个模板里有 <code>&lt;form method="post"&gt;</code> 吗？</p>
+<table>
+<thead>
+<tr>
+<th>模板</th>
+<th>有 POST 表单吗</th>
+<th>需要 CSRF token</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>login.html</code></td>
+<td>有（登录提交）</td>
+<td>必须</td>
+</tr>
+<tr>
+<td><code>register.html</code></td>
+<td>有（注册提交）</td>
+<td>必须</td>
+</tr>
+<tr>
+<td><code>base.html</code></td>
+<td>有（退出登录）</td>
+<td>必须</td>
+</tr>
+<tr>
+<td><code>dashboard.html</code>（当前）</td>
+<td>没有</td>
+<td>不需要。将来加"删除"按钮时必须补上</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="login_required">六、核心概念五：<code>@login_required</code> 与安全重定向</h2>
+<h3 id="61">6.1 装饰器做了什么</h3>
+<div class="codehilite"><pre><span></span><code><span class="nd">@login_required</span><span class="p">(</span><span class="n">login_url</span><span class="o">=</span><span class="s2">&quot;accounts:login&quot;</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">dashboard_view</span><span class="p">(</span><span class="n">request</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">render</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="s2">&quot;workspace/dashboard.html&quot;</span><span class="p">)</span>
+</code></pre></div>
+
+<p>等价于：</p>
+<div class="codehilite"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">dashboard_view</span><span class="p">(</span><span class="n">request</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">render</span><span class="p">(</span><span class="o">...</span><span class="p">)</span>
+
+<span class="n">dashboard_view</span> <span class="o">=</span> <span class="n">login_required</span><span class="p">(</span><span class="n">login_url</span><span class="o">=</span><span class="s2">&quot;accounts:login&quot;</span><span class="p">)(</span><span class="n">dashboard_view</span><span class="p">)</span>
+</code></pre></div>
+
+<p>包装后的函数执行前，先检查 <code>request.user.is_authenticated</code>：<br />
+- <code>True</code> → 正常执行原函数<br />
+- <code>False</code> → 重定向到 <code>/accounts/login/?next=/dashboard/</code></p>
+<h3 id="62">6.2 开放重定向攻击</h3>
+<p>攻击者发给你：<code>http://数据工坊/accounts/login/?next=http://evil-phishing.com/dashboard/</code></p>
+<p>你看到的是真正数据工坊的登录页（域名对），输入密码登录后被重定向到 <code>evil-phishing.com</code>——一个伪装成"会话过期，请重新登录"的钓鱼页面。你输入密码 → 密码送给攻击者。</p>
+<h3 id="63-get_safe_redirect">6.3 <code>get_safe_redirect</code> 怎么防</h3>
+<div class="codehilite"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">get_safe_redirect</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">fallback</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="n">candidate</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">POST</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;next&quot;</span><span class="p">)</span> <span class="ow">or</span> <span class="n">request</span><span class="o">.</span><span class="n">GET</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;next&quot;</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">&quot;&quot;</span>
+
+    <span class="k">if</span> <span class="n">candidate</span> <span class="ow">and</span> <span class="n">url_has_allowed_host_and_scheme</span><span class="p">(</span>
+        <span class="n">candidate</span><span class="p">,</span>
+        <span class="n">allowed_hosts</span><span class="o">=</span><span class="p">{</span><span class="n">request</span><span class="o">.</span><span class="n">get_host</span><span class="p">()},</span>   <span class="c1"># 只允许当前站点域名</span>
+        <span class="n">require_https</span><span class="o">=</span><span class="n">request</span><span class="o">.</span><span class="n">is_secure</span><span class="p">(),</span>
+    <span class="p">):</span>
+        <span class="k">return</span> <span class="n">candidate</span>   <span class="c1"># 安全 → 放行</span>
+
+    <span class="k">return</span> <span class="n">fallback</span>        <span class="c1"># 不安全 → 回退到 dashboard</span>
+</code></pre></div>
+
+<p><code>url_has_allowed_host_and_scheme</code> 检查：</p>
+<table>
+<thead>
+<tr>
+<th>检查项</th>
+<th><code>/dashboard/</code>（合法）</th>
+<th><code>http://evil.com/</code>（恶意）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>host 是当前站点？</td>
+<td>相对路径，没有 host → 安全</td>
+<td><code>evil.com</code> ≠ <code>127.0.0.1</code> → <strong>拦截</strong></td>
+</tr>
+<tr>
+<td>scheme 匹配？</td>
+<td>无 scheme → 安全</td>
+<td>检查协议是否一致</td>
+</tr>
+<tr>
+<td>绝对 URL？</td>
+<td>不是</td>
+<td>是 → 详细校验</td>
+</tr>
+</tbody>
+</table>
+<h3 id="64">6.4 完整登录态验证链路</h3>
+<div class="codehilite"><pre><span></span><code><span class="nx">未登录访问</span><span class="w"> </span><span class="o">/</span><span class="nx">dashboard</span><span class="o">/</span>
+<span class="w">  </span><span class="err">│</span><span class="w"> </span><span class="err">@</span><span class="nx">login_required</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="nx">request</span><span class="p">.</span><span class="nx">user</span><span class="p">.</span><span class="nx">is_anonymous</span>
+<span class="w">  </span><span class="err">│</span><span class="w"> </span><span class="nx">response</span><span class="p">[</span><span class="s">&quot;Location&quot;</span><span class="p">]</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s">&quot;/accounts/login/?next=/dashboard/&quot;</span>
+<span class="w">  </span><span class="err">│</span><span class="w"> </span><span class="nx">HTTP</span><span class="w"> </span><span class="mi">302</span><span class="w"> </span><span class="nx">Found</span>
+<span class="w">  </span><span class="err">▼</span>
+<span class="nx">GET</span><span class="w"> </span><span class="o">/</span><span class="nx">accounts</span><span class="o">/</span><span class="nx">login</span><span class="o">/</span><span class="p">?</span><span class="nx">next</span><span class="p">=</span><span class="o">/</span><span class="nx">dashboard</span><span class="o">/</span>
+<span class="w">  </span><span class="err">│</span><span class="w"> </span><span class="nx">渲染表单</span><span class="err">，</span><span class="nx">注入</span><span class="w"> </span><span class="nx">CSRF</span><span class="w"> </span><span class="nx">token</span>
+<span class="w">  </span><span class="err">│</span><span class="w"> </span><span class="p">&lt;</span><span class="nx">input</span><span class="w"> </span><span class="k">type</span><span class="p">=</span><span class="s">&quot;hidden&quot;</span><span class="w"> </span><span class="nx">name</span><span class="p">=</span><span class="s">&quot;next&quot;</span><span class="w"> </span><span class="nx">value</span><span class="p">=</span><span class="s">&quot;/dashboard/&quot;</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="err">▼</span>
+<span class="nx">POST</span><span class="w"> </span><span class="o">/</span><span class="nx">accounts</span><span class="o">/</span><span class="nx">login</span><span class="o">/</span>
+<span class="w">  </span><span class="err">│</span><span class="w"> </span><span class="nx">body</span><span class="p">:</span><span class="w"> </span><span class="nx">username</span><span class="p">=</span><span class="nx">alice</span><span class="o">&amp;</span><span class="nx">password</span><span class="p">=</span><span class="nx">xxx</span><span class="o">&amp;</span><span class="nx">next</span><span class="p">=</span><span class="o">/</span><span class="nx">dashboard</span><span class="o">/&amp;</span><span class="nx">csrfmiddlewaretoken</span><span class="p">=</span><span class="o">...</span>
+<span class="w">  </span><span class="err">│</span><span class="w"> </span><span class="nx">CsrfViewMiddleware</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="nx">token</span><span class="w"> </span><span class="nx">比对</span><span class="w"> </span><span class="err">✅</span>
+<span class="w">  </span><span class="err">│</span><span class="w"> </span><span class="nx">form</span><span class="p">.</span><span class="nx">is_valid</span><span class="p">()</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="nx">authenticate</span><span class="p">()</span><span class="w"> </span><span class="nx">成功</span><span class="w"> </span><span class="err">✅</span>
+<span class="w">  </span><span class="err">│</span><span class="w"> </span><span class="nx">login</span><span class="p">(</span><span class="nx">request</span><span class="p">,</span><span class="w"> </span><span class="nx">user</span><span class="p">)</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="nx">写</span><span class="w"> </span><span class="nx">session</span><span class="w"> </span><span class="err">✅</span>
+<span class="w">  </span><span class="err">│</span><span class="w"> </span><span class="nx">get_safe_redirect</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="nx">读取</span><span class="w"> </span><span class="nx">next</span><span class="err">，</span><span class="nx">校验</span><span class="w"> </span><span class="nx">host</span><span class="w"> </span><span class="err">✅</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="nx">返回</span><span class="w"> </span><span class="o">/</span><span class="nx">dashboard</span><span class="o">/</span>
+<span class="w">  </span><span class="err">▼</span>
+<span class="nx">HTTP</span><span class="w"> </span><span class="mi">302</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="o">/</span><span class="nx">dashboard</span><span class="o">/</span>
+<span class="w">  </span><span class="err">│</span><span class="w"> </span><span class="nx">SessionMiddleware</span><span class="w"> </span><span class="nx">查</span><span class="w"> </span><span class="nx">session</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="nx">找到</span><span class="w"> </span><span class="nx">user_id</span>
+<span class="w">  </span><span class="err">│</span><span class="w"> </span><span class="nx">AuthenticationMiddleware</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="nx">request</span><span class="p">.</span><span class="nx">user</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="p">&lt;</span><span class="nx">User</span><span class="p">:</span><span class="w"> </span><span class="nx">alice</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="err">│</span><span class="w"> </span><span class="err">@</span><span class="nx">login_required</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="nx">is_authenticated</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="nx">True</span><span class="w"> </span><span class="err">→</span><span class="w"> </span><span class="nx">放行</span>
+<span class="w">  </span><span class="err">▼</span>
+<span class="nx">dashboard_view</span><span class="p">()</span><span class="w"> </span><span class="nx">渲染仪表盘</span>
+</code></pre></div>
+
+<hr />
+<h2 id="django-auth-sessions">七、Django auth 与 sessions 协作全景图</h2>
+<div class="codehilite"><pre><span></span><code><span class="w">                    </span><span class="err">┌────────────────────────┐</span>
+<span class="w">                    </span><span class="err">│</span><span class="w">   </span><span class="n">django</span><span class="p">.</span><span class="n">contrib</span><span class="p">.</span><span class="n">auth</span><span class="w">   </span><span class="err">│</span>
+<span class="w">                    </span><span class="err">│</span><span class="w">  </span><span class="k">User</span><span class="w"> </span><span class="n">Model</span><span class="w">             </span><span class="err">│</span>
+<span class="w">                    </span><span class="err">│</span><span class="w">  </span><span class="n">authenticate</span><span class="p">()</span><span class="w">         </span><span class="err">│</span>
+<span class="w">                    </span><span class="err">│</span><span class="w">  </span><span class="n">login</span><span class="p">()</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">logout</span><span class="p">()</span><span class="w">     </span><span class="err">│</span>
+<span class="w">                    </span><span class="err">│</span><span class="w">  </span><span class="n">AuthenticationMiddleware</span><span class="err">│</span>
+<span class="w">                    </span><span class="err">│</span><span class="w">  </span><span class="nv">@login_required</span><span class="w">        </span><span class="err">│</span>
+<span class="w">                    </span><span class="err">└──────────┬─────────────┘</span>
+<span class="w">                               </span><span class="err">│</span><span class="w"> </span><span class="n">依赖</span>
+<span class="w">                    </span><span class="err">┌──────────▼─────────────┐</span>
+<span class="w">                    </span><span class="err">│</span><span class="w"> </span><span class="n">django</span><span class="p">.</span><span class="n">contrib</span><span class="p">.</span><span class="n">sessions</span><span class="w"> </span><span class="err">│</span>
+<span class="w">                    </span><span class="err">│</span><span class="w">  </span><span class="k">Session</span><span class="w"> </span><span class="n">存储</span><span class="err">（</span><span class="n">DB</span><span class="err">）</span><span class="w">      </span><span class="err">│</span>
+<span class="w">                    </span><span class="err">│</span><span class="w">  </span><span class="n">SessionMiddleware</span><span class="w">      </span><span class="err">│</span>
+<span class="w">                    </span><span class="err">│</span><span class="w">  </span><span class="n">sessionid</span><span class="w"> </span><span class="n">cookie</span><span class="w">        </span><span class="err">│</span>
+<span class="w">                    </span><span class="err">│</span><span class="w">  </span><span class="n">request</span><span class="p">.</span><span class="k">session</span><span class="w">        </span><span class="err">│</span>
+<span class="w">                    </span><span class="err">└────────────────────────┘</span>
+</code></pre></div>
+
+<p><strong>协作流程</strong>：<br />
+- <code>login()</code>：auth 把 <code>_auth_user_id</code> 写进 session → sessions 负责持久化到数据库 + 发 cookie<br />
+- 后续请求：sessions 从 cookie 恢复数据 → auth 从 session 取 <code>_auth_user_id</code> 查 User 表 → 挂 <code>request.user</code><br />
+- <code>logout()</code>：auth 通知 sessions 删记录 → sessions 删 <code>django_session</code> 行</p>
+<hr />
+<h2 id="phase-2_2">八、Phase 2 过关自查清单</h2>
+<ol>
+<li>能否闭卷画出注册链路的完整流程，并解释 <code>set_password()</code> 为什么不用明文？</li>
+<li>能否解释 <code>authenticate()</code> 和 <code>login()</code> 各自的职责？为什么不合并成一个函数？</li>
+<li>能否解释 cookie 里为什么存 <code>sessionid</code> 而非 <code>user_id</code>？</li>
+<li>能否解释 CSRF 攻击原理，以及 Django 的 token 比对机制为什么能防住？</li>
+<li>能否解释退出操作为什么必须是 POST？</li>
+<li>能否解释 <code>get_safe_redirect</code> 防的是什么攻击？它怎么判断一个 URL 是否安全？</li>
+<li>能否说出 <code>@login_required</code> 和 <code>{% csrf_token %}</code> 各自的使用场景？</li>
+</ol>
+<hr />
+<h2 id="_5">九、命令速查</h2>
+<div class="codehilite"><pre><span></span><code><span class="c1"># 运行测试</span>
+python<span class="w"> </span>manage.py<span class="w"> </span><span class="nb">test</span><span class="w"> </span>apps.accounts
+
+<span class="c1"># 创建超级用户（用于 admin 后台）</span>
+python<span class="w"> </span>manage.py<span class="w"> </span>createsuperuser
+
+<span class="c1"># 查看所有已创建的 URL 路由</span>
+python<span class="w"> </span>manage.py<span class="w"> </span>show_urls
+</code></pre></div>
+
+<hr>
+<footer style="text-align: center; color: #93a1a1; font-size: 0.85rem;">
+  <p>数据工坊 Data Forge · Phase 2 学习资料 · 生成于 2026-05-22</p>
+  <p>建议配合 docs/Phase2学习资料.md 一起使用 · Typora 导出 PDF 可打印</p>
+</footer>
+
+</body>
+</html>

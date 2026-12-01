@@ -1,0 +1,33 @@
+# 密钥与本地文件
+.env
+.env.*
+!.env.example
+!.env.deploy.example
+*.key
+*.pem
+
+# 数据与数据库
+*.db
+*.sqlite3
+*.db-journal
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.pytest-tmp/
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+desktop.ini
+~$*
+.idea/
+.vscode/
+
+# 运行产物
+media/uploads/
+logs/
+*.log

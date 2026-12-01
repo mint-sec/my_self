@@ -1,0 +1,242 @@
+{% extends "base.html" %}
+{% load workspace_extras %}
+{% block title %}分析结果 - 数据工坊{% endblock %}
+{% block content %}
+<section class="analysis-page">
+  <article class="card analysis-hero">
+    <div class="analysis-hero-main">
+      <div class="eyebrow">Analysis Workspace</div>
+      <div class="file-title-row">
+        <h1 class="title analysis-title">{{ data_file.original_name }}</h1>
+        <span class="version-badge version-badge-large">v{{ data_file.version }}</span>
+      </div>
+      {% if data_file.note %}
+      <p class="file-note file-note-inline">{{ data_file.note }}</p>
+      {% endif %}
+      <p class="muted">选择一种操作后，结果会在下方展开。清洗、统计、图表和导出可以连续执行，不需要频繁切换页面。</p>
+    </div>
+    <div class="analysis-hero-actions">
+      <a class="btn" href="{% url 'workspace:detail' data_file.id %}">返回预览</a>
+      <a class="btn" href="{% url 'workspace:dashboard' %}">返回工作台</a>
+    </div>
+  </article>
+
+  <section class="analysis-controls-grid">
+    <article class="card analysis-control-card">
+      <div class="section-heading">
+        <h2>数据清洗</h2>
+      </div>
+      <form method="post" class="analysis-form">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="clean">
+        {% if clean_form.non_field_errors %}
+        <div class="form-errors">{{ clean_form.non_field_errors }}</div>
+        {% endif %}
+        {% for field in clean_form %}
+          {% if field.field.widget.input_type == "checkbox" %}
+          <label class="checkbox-row" for="{{ field.id_for_label }}">
+            {{ field }}
+            <span>{{ field.label }}</span>
+          </label>
+          {% if field.errors %}
+          <div class="field-error">{{ field.errors|join:" " }}</div>
+          {% endif %}
+          {% else %}
+          <div class="form-field">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.errors %}
+            <div class="field-error">{{ field.errors|join:" " }}</div>
+            {% endif %}
+          </div>
+          {% endif %}
+        {% endfor %}
+        <button type="submit" class="btn btn-primary btn-block">执行清洗</button>
+      </form>
+    </article>
+
+    <article class="card analysis-control-card">
+      <div class="section-heading">
+        <h2>基础统计</h2>
+      </div>
+      <form method="post" class="analysis-form">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="stats">
+        {% if stats_form.non_field_errors %}
+        <div class="form-errors">{{ stats_form.non_field_errors }}</div>
+        {% endif %}
+        {% for field in stats_form %}
+        <div class="form-field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.errors %}
+          <div class="field-error">{{ field.errors|join:" " }}</div>
+          {% endif %}
+        </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-primary btn-block">生成统计结果</button>
+      </form>
+    </article>
+
+    <article class="card analysis-control-card">
+      <div class="section-heading">
+        <h2>图表生成</h2>
+      </div>
+      <form method="post" class="analysis-form">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="chart">
+        {% if chart_form.non_field_errors %}
+        <div class="form-errors">{{ chart_form.non_field_errors }}</div>
+        {% endif %}
+        {% for field in chart_form %}
+        <div class="form-field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.errors %}
+          <div class="field-error">{{ field.errors|join:" " }}</div>
+          {% endif %}
+        </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-primary btn-block">生成图表</button>
+      </form>
+    </article>
+
+    <article class="card analysis-control-card">
+      <div class="section-heading">
+        <h2>数据导出</h2>
+      </div>
+      <form method="post" class="analysis-form">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="export">
+        {% if export_form.non_field_errors %}
+        <div class="form-errors">{{ export_form.non_field_errors }}</div>
+        {% endif %}
+        {% for field in export_form %}
+          {% if field.field.widget.input_type == "checkbox" %}
+          <label class="checkbox-row" for="{{ field.id_for_label }}">
+            {{ field }}
+            <span>{{ field.label }}</span>
+          </label>
+          {% if field.errors %}
+          <div class="field-error">{{ field.errors|join:" " }}</div>
+          {% endif %}
+          {% else %}
+          <div class="form-field">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.errors %}
+            <div class="field-error">{{ field.errors|join:" " }}</div>
+            {% endif %}
+          </div>
+          {% endif %}
+        {% endfor %}
+        <button type="submit" class="btn btn-primary btn-block">导出清洗后数据</button>
+      </form>
+    </article>
+  </section>
+
+  <section class="analysis-results-stack">
+    {% if not clean_result and not stats_result and not chart_result %}
+    <article class="card analysis-empty-card">
+      <div class="eyebrow">Ready</div>
+      <h2>先选择一种操作开始分析</h2>
+      <p class="muted">推荐顺序是先清洗，再看统计结果，最后生成图表或导出结果。最近分析记录会保留在下面，方便回顾。</p>
+    </article>
+    {% endif %}
+
+    {% if clean_result %}
+    <article class="card analysis-result-card">
+      <div class="section-heading">
+        <h2>清洗摘要</h2>
+        <span class="muted">当前文件的最新清洗结果</span>
+      </div>
+      <div class="summary-grid">
+        <div class="summary-item"><strong>原始行数</strong><span>{{ clean_result.summary.original_rows }}</span></div>
+        <div class="summary-item"><strong>清洗后行数</strong><span>{{ clean_result.summary.cleaned_rows }}</span></div>
+        <div class="summary-item"><strong>缺失值前</strong><span>{{ clean_result.summary.missing_before }}</span></div>
+        <div class="summary-item"><strong>缺失值后</strong><span>{{ clean_result.summary.missing_after }}</span></div>
+        <div class="summary-item"><strong>删除重复行</strong><span>{{ clean_result.summary.duplicate_rows_removed }}</span></div>
+        <div class="summary-item"><strong>转换列数</strong><span>{{ clean_result.summary.converted_columns|length }}</span></div>
+      </div>
+      {% if clean_result.summary.converted_columns %}
+      <p class="muted">已尝试转换为数值列：{{ clean_result.summary.converted_columns|join:"、" }}</p>
+      {% endif %}
+      <div class="table-wrap">
+        <table class="preview-table">
+          <thead>
+            <tr>
+              {% for name in clean_result.column_names %}
+              <th>{{ name }}</th>
+              {% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in clean_result.preview_rows %}
+            <tr>
+              {% for name in clean_result.column_names %}
+              <td>{{ row|get_item:name }}</td>
+              {% endfor %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </article>
+    {% endif %}
+
+    {% if stats_result %}
+    <article class="card analysis-result-card">
+      <div class="section-heading">
+        <h2>统计结果 · {{ stats_result.column }}</h2>
+      </div>
+      {% if stats_result.mode == "numeric" %}
+      <div class="summary-grid">
+        {% for key, value in stats_result.metrics.items %}
+        <div class="summary-item"><strong>{{ key|upper }}</strong><span>{{ value }}</span></div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="frequency-list">
+        {% for item in stats_result.frequencies %}
+        <div class="frequency-row">
+          <span>{{ item.label }}</span>
+          <strong>{{ item.count }}</strong>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </article>
+    {% endif %}
+
+    {% if chart_result %}
+    <article class="card analysis-result-card">
+      <div class="section-heading">
+        <h2>图表预览</h2>
+        <span class="muted">{{ chart_result.chart_type }} · {{ chart_result.point_count }} 个数据点</span>
+      </div>
+      <div class="chart-frame chart-frame-large">
+        <img src="data:image/png;base64,{{ chart_result.image_base64 }}" alt="分析图表">
+      </div>
+    </article>
+    {% endif %}
+
+    <article class="card analysis-history-card">
+      <div class="section-heading">
+        <h2>最近分析记录</h2>
+      </div>
+      {% if recent_records %}
+      <div class="history-list">
+        {% for record in recent_records %}
+        <article class="history-item">
+          <strong>{{ record.get_analysis_type_display }}</strong>
+          <span>{{ record.created_at|date:"Y-m-d H:i:s" }}</span>
+        </article>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="muted">还没有分析记录，先完成一次分析操作。</p>
+      {% endif %}
+    </article>
+  </section>
+</section>
+{% endblock %}

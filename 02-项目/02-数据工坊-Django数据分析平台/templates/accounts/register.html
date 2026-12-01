@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}注册 - 数据工坊{% endblock %}
+{% block content %}
+<section class="auth-shell">
+  <article class="card auth-card">
+    <div class="eyebrow">Create Account</div>
+    <h1 class="title auth-title">创建一个新账号</h1>
+    <p class="muted auth-copy">注册成功后会自动登录，随后就可以进入工作台开始上传和分析文件。</p>
+
+    <form method="post" class="auth-form">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+      <div class="form-errors">{{ form.non_field_errors }}</div>
+      {% endif %}
+      {% for field in form %}
+      <div class="form-field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}
+        <small class="field-help">{{ field.help_text|safe }}</small>
+        {% endif %}
+        {% if field.errors %}
+        <div class="field-error">{{ field.errors|join:" " }}</div>
+        {% endif %}
+      </div>
+      {% endfor %}
+      <button type="submit" class="btn btn-primary btn-block">注册并自动登录</button>
+    </form>
+
+    <p class="auth-footnote">已有账号？<a href="{% url 'accounts:login' %}">返回登录</a></p>
+  </article>
+</section>
+{% endblock %}

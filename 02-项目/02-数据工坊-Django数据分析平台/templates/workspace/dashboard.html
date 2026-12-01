@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}仪表盘 - 数据工坊{% endblock %}
+{% block content %}
+<section class="dashboard-stack">
+  <article class="card upload-panel upload-panel-refined">
+    <div class="eyebrow">Workspace</div>
+    <h1 class="title dashboard-title">上传并管理你的数据文件</h1>
+    <p class="muted">支持 `.csv`、`.xlsx`、`.xls`，单文件不超过 10MB。备注和版本信息会和文件一起保留，方便后续区分和回顾。</p>
+
+    <form method="post" enctype="multipart/form-data" class="upload-form upload-form-refined">
+      {% csrf_token %}
+      <div class="upload-field upload-file-field">
+        <label for="{{ form.data_file.id_for_label }}">{{ form.data_file.label }}</label>
+        <div class="file-control-shell">
+          {{ form.data_file }}
+        </div>
+        {% if form.data_file.errors %}
+        <div class="field-error">{{ form.data_file.errors|join:" " }}</div>
+        {% endif %}
+      </div>
+      <div class="upload-field upload-note-field">
+        <label for="{{ form.note.id_for_label }}">{{ form.note.label }}</label>
+        {{ form.note }}
+        {% if form.note.errors %}
+        <div class="field-error">{{ form.note.errors|join:" " }}</div>
+        {% endif %}
+      </div>
+      <div class="upload-submit">
+        <button type="submit" class="btn btn-primary btn-upload">上传并生成预览</button>
+      </div>
+    </form>
+  </article>
+
+  <article class="card files-panel">
+    <div class="section-heading">
+      <div>
+        <div class="eyebrow">My Files</div>
+        <h2>我的文件列表</h2>
+      </div>
+      <span class="muted">共 {{ files|length }} 个文件</span>
+    </div>
+
+    {% if files %}
+    <div class="file-list">
+      {% for item in files %}
+      <article class="file-card">
+        <div>
+          <div class="file-title-row">
+            <h3>{{ item.original_name }}</h3>
+            <span class="version-badge">v{{ item.version }}</span>
+          </div>
+          {% if item.note %}
+          <p class="file-note">{{ item.note }}</p>
+          {% endif %}
+          <p class="muted">{{ item.file_type|upper }} · {{ item.row_count }} 行 · {{ item.col_count }} 列</p>
+          <p class="muted">上传时间：{{ item.uploaded_at|date:"Y-m-d H:i:s" }}</p>
+        </div>
+        <div class="file-actions">
+          <a class="btn" href="{% url 'workspace:detail' item.id %}">查看预览</a>
+          <form action="{% url 'workspace:delete' item.id %}" method="post">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger" onclick="return confirm('确认删除这个文件吗？');">删除</button>
+          </form>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <p>你还没有上传任何文件，先从上面的上传区域开始。</p>
+    </div>
+    {% endif %}
+  </article>
+</section>
+{% endblock %}

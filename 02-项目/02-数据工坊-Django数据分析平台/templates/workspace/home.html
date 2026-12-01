@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}首页 - 数据工坊{% endblock %}
+{% block content %}
+<section class="home-stage">
+  <article class="home-surface">
+    <div class="eyebrow">Data Forge</div>
+    <h1 class="home-title">让数据整理和分析变得更轻一点。</h1>
+    <p class="home-copy">
+      上传 Excel 或 CSV 后，先看清结构，再完成清洗、统计、图表与导出。
+      整个流程都围绕“少写代码、快速判断、结果直观”来设计。
+    </p>
+
+    <div class="action-row">
+      {% if request.user.is_authenticated %}
+      <a class="btn btn-primary" href="{% url 'workspace:dashboard' %}">进入我的工作台</a>
+      <a class="btn" href="{% url 'accounts:settings' %}">查看账号设置</a>
+      {% else %}
+      <a class="btn btn-primary" href="{% url 'accounts:register' %}">立即开始</a>
+      <a class="btn" href="{% url 'accounts:login' %}">已有账号去登录</a>
+      {% endif %}
+    </div>
+
+    <div class="soft-divider"></div>
+
+    <div class="home-meta">
+      <div class="status-pill">支持 Excel / CSV 上传</div>
+      <div class="status-pill">备注、版本号和预览一体化</div>
+      <div class="status-pill">清洗、统计、图表、导出全流程</div>
+      <div class="status-pill">管理员后台与主站主题统一</div>
+    </div>
+  </article>
+</section>
+{% endblock %}

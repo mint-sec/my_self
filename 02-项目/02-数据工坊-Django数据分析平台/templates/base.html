@@ -1,0 +1,47 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}数据工坊{% endblock %}</title>
+  <link rel="stylesheet" href="/static/css/theme.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-row">
+      <a class="brand brand-link" href="{% url 'workspace:home' %}">数据工坊 Data Forge</a>
+      <nav class="nav-links" aria-label="主导航">
+        <a href="{% url 'workspace:home' %}">首页</a>
+        {% if request.user.is_authenticated %}
+        <a href="{% url 'workspace:dashboard' %}">仪表盘</a>
+        <a href="{% url 'accounts:settings' %}">账号设置</a>
+        <span class="nav-user-pill">你好，{{ request.user.username }}</span>
+        <form action="{% url 'accounts:logout' %}" method="post" class="inline-form">
+          {% csrf_token %}
+          <button type="submit" class="nav-button">退出登录</button>
+        </form>
+        {% if request.user.is_staff %}
+        <a href="{% url 'admin:index' %}">后台管理</a>
+        {% endif %}
+        {% else %}
+        <a href="{% url 'admin:login' %}">管理员登录</a>
+        <a href="{% url 'accounts:login' %}">登录</a>
+        <a href="{% url 'accounts:register' %}">注册</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+  <main class="main">
+    <div class="container">
+      {% if messages %}
+      <section class="message-stack" aria-label="系统提示">
+        {% for message in messages %}
+        <div class="message message-{{ message.tags|default:'info' }}">{{ message }}</div>
+        {% endfor %}
+      </section>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+</body>
+</html>

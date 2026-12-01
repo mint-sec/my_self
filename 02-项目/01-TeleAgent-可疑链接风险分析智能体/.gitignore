@@ -1,0 +1,33 @@
+# 密钥与本地配置（绝不提交）
+.env
+.env.deploy
+deploy/mihomo/config.local.yaml
+deploy/mihomo/providers/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.venv/
+venv/
+
+# 本地数据
+data/*.db
+data/*.db-journal
+data/*.db-wal
+data/*.db-shm
+
+# 备份产物
+backup-*.tar.gz
+
+# 临时目录
+.temp/
+
+# IDE / 系统
+.idea/
+.vscode/
+Thumbs.db
+.DS_Store
+
+tests/.test-threats.db

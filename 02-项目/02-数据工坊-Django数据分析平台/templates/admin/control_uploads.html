@@ -1,0 +1,101 @@
+﻿{% extends "admin/base_site.html" %}
+
+{% block admin_page_content %}
+<section class="control-page">
+  <article class="control-hero">
+    <div>
+      <div class="eyebrow">Upload Audit</div>
+      <h1>上传监控</h1>
+      <p>这里只展示上传元信息与风险判断，不展示用户文件内容。</p>
+    </div>
+  </article>
+
+  <form method="get" class="control-filter-bar">
+    <label>
+      <span>搜索</span>
+      <input type="search" name="q" value="{{ query }}" placeholder="用户名或文件名">
+    </label>
+    <label>
+      <span>结果</span>
+      <select name="status">
+        <option value="">全部</option>
+        {% for value, label in status_choices %}
+        <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>
+      <span>风险</span>
+      <select name="risk">
+        <option value="">全部</option>
+        {% for value, label in risk_choices %}
+        <option value="{{ value }}" {% if risk_filter == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>
+      <span>扩展名</span>
+      <select name="extension">
+        <option value="">全部</option>
+        {% for extension in extensions %}
+        <option value="{{ extension }}" {% if extension_filter == extension %}selected{% endif %}>{{ extension }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button type="submit" class="btn btn-primary">筛选</button>
+    <a class="btn btn-ghost" href="{% url 'admin:control_uploads' %}">清空</a>
+  </form>
+
+  <div class="control-table-wrap">
+    <table class="control-table">
+      <thead>
+        <tr>
+          <th>上传用户</th>
+          <th>文件元信息</th>
+          <th>结果</th>
+          <th>风险</th>
+          <th>风险说明</th>
+          <th>时间</th>
+          <th>处理</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in logs %}
+        <tr>
+          <td>{{ item.user|default:"匿名" }}</td>
+          <td>
+            <strong>{{ item.original_filename }}</strong>
+            <span>{{ item.extension|default:"无扩展名" }} · {{ item.content_type|default:"未知 MIME" }} · {{ item.file_size }} 字节</span>
+          </td>
+          <td><span class="state-badge state-{{ item.upload_status }}">{{ item.get_upload_status_display }}</span></td>
+          <td><span class="risk-badge risk-{{ item.risk_level }}">{{ item.get_risk_level_display }}</span></td>
+          <td>
+            {% if item.risk_reasons %}
+            {{ item.risk_reasons|join:"；" }}
+            {% elif item.reject_reason %}
+            {{ item.reject_reason }}
+            {% else %}
+            正常上传
+            {% endif %}
+          </td>
+          <td>{{ item.created_at|date:"Y-m-d H:i" }}</td>
+          <td>
+            {% if item.is_reviewed %}
+            <span class="state-badge state-ok">已处理</span>
+            {% else %}
+            <form method="post" action="{% url 'admin:control_mark_upload_reviewed' item.id %}" class="inline-action-form">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-ghost">标记处理</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7">暂无上传审计记录。</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+

@@ -1,0 +1,86 @@
+﻿{% extends "admin/base_site.html" %}
+
+{% block admin_page_content %}
+<section class="control-page">
+  <article class="control-hero">
+    <div>
+      <div class="eyebrow">Control Center</div>
+      <h1>后台总览</h1>
+      <p>集中查看用户状态、上传风险和最近管理员操作。后台只展示文件元信息，不打开用户上传内容。</p>
+    </div>
+    <a class="control-link" href="{% url 'admin:control_uploads' %}">查看上传监控</a>
+  </article>
+
+  <section class="stats-grid control-stats-grid">
+    <div class="stat-card"><h3>总用户数</h3><div class="stat-value">{{ stats.total_users }}</div></div>
+    <div class="stat-card"><h3>启用用户</h3><div class="stat-value">{{ stats.active_users }}</div></div>
+    <div class="stat-card"><h3>冻结用户</h3><div class="stat-value">{{ stats.frozen_users }}</div></div>
+    <div class="stat-card"><h3>今日上传</h3><div class="stat-value">{{ stats.uploads_today }}</div></div>
+    <div class="stat-card"><h3>今日失败</h3><div class="stat-value">{{ stats.failed_uploads_today }}</div></div>
+    <div class="stat-card"><h3>高危上传</h3><div class="stat-value">{{ stats.high_risk_uploads }}</div></div>
+  </section>
+
+  <section class="control-grid">
+    <article class="panel-card">
+      <div class="panel-heading">
+        <h3>高频或风险用户</h3>
+        <a href="{% url 'admin:control_risk_users' %}">查看全部</a>
+      </div>
+      <div class="control-list">
+        {% for item in frequent_upload_users %}
+        <div class="control-list-item">
+          <div>
+            <strong>{{ item.username }}</strong>
+            <span>5 分钟 {{ item.uploads_5m }} 次 · 1 小时 {{ item.uploads_1h }} 次</span>
+          </div>
+          <span class="risk-badge risk-high">{{ item.high_risk_uploads }} 高危</span>
+        </div>
+        {% empty %}
+        <p class="empty-copy">暂无需要关注的高频用户。</p>
+        {% endfor %}
+      </div>
+    </article>
+
+    <article class="panel-card">
+      <div class="panel-heading">
+        <h3>最近风险上传</h3>
+        <a href="{% url 'admin:control_uploads' %}?risk=high">高危筛选</a>
+      </div>
+      <div class="control-list">
+        {% for item in recent_risk_logs %}
+        <div class="control-list-item">
+          <div>
+            <strong>{{ item.original_filename }}</strong>
+            <span>{{ item.user|default:"匿名" }} · {{ item.created_at|date:"Y-m-d H:i" }}</span>
+          </div>
+          <span class="risk-badge risk-{{ item.risk_level }}">{{ item.get_risk_level_display }}</span>
+        </div>
+        {% empty %}
+        <p class="empty-copy">暂无风险上传记录。</p>
+        {% endfor %}
+      </div>
+    </article>
+
+    <article class="panel-card">
+      <div class="panel-heading">
+        <h3>最近管理员操作</h3>
+        <a href="{% url 'admin:control_action_logs' %}">查看日志</a>
+      </div>
+      <div class="control-list">
+        {% for item in recent_admin_actions %}
+        <div class="control-list-item">
+          <div>
+            <strong>{{ item.get_action_type_display }}</strong>
+            <span>{{ item.description }}</span>
+          </div>
+          <span>{{ item.created_at|date:"Y-m-d H:i" }}</span>
+        </div>
+        {% empty %}
+        <p class="empty-copy">暂无管理员操作日志。</p>
+        {% endfor %}
+      </div>
+    </article>
+  </section>
+</section>
+{% endblock %}
+

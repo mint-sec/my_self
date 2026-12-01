@@ -1,0 +1,56 @@
+﻿{% extends "admin/base_site.html" %}
+
+{% block admin_page_content %}
+<div id="content-main">
+  <section class="stats-grid">
+    <div class="stat-card"><h3>总用户数</h3><div class="stat-value">{{ stats.total_users }}</div></div>
+    <div class="stat-card"><h3>启用用户</h3><div class="stat-value">{{ stats.active_users }}</div></div>
+    <div class="stat-card"><h3>停用用户</h3><div class="stat-value">{{ stats.inactive_users }}</div></div>
+    <div class="stat-card"><h3>今日上传</h3><div class="stat-value">{{ stats.uploads_today }}</div></div>
+  </section>
+
+  <div class="panel-grid">
+    <section class="panel-card">
+      <h3>上传次数排行</h3>
+      <div class="stats-list">
+        {% for item in user_upload_ranking %}
+        <div class="stats-item">
+          <span>{{ item.username }}</span>
+          <strong>{{ item.upload_count }} 次 / 今日 {{ item.uploads_today }} 次</strong>
+        </div>
+        {% empty %}
+        <p>暂无上传数据。</p>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="panel-card">
+      <h3>最近文件记录</h3>
+      <div class="stats-list">
+        {% for item in recent_files %}
+        <div class="stats-item">
+          <span>{{ item.original_name }}</span>
+          <strong>{{ item.user.username }} · v{{ item.version }}</strong>
+        </div>
+        {% empty %}
+        <p>暂无文件记录。</p>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="panel-card">
+      <h3>最近操作日志</h3>
+      <div class="stats-list">
+        {% for item in recent_logs %}
+        <div class="stats-item">
+          <span>{{ item.user|default:'系统' }} · {{ item.object_repr }}</span>
+          <strong>{{ item.action_time|date:"Y-m-d H:i" }}</strong>
+        </div>
+        {% empty %}
+        <p>暂无操作日志。</p>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

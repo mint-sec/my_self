@@ -1,0 +1,28 @@
+# Caddy 反向代理配置（自动 HTTPS）
+#
+# {$DOMAIN} 从 compose 环境变量注入（如 link.example.com）
+{$DOMAIN} {
+	encode gzip
+
+	# 反代到 app 容器
+	reverse_proxy app:8000 {
+		# 透传真实客户端 IP（注册防灌水按 IP 计数依赖此头）
+		header_up X-Real-IP {remote_host}
+	}
+
+	# 安全响应头
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	# 静态前端资源直接由 app 提供（FastAPI StaticFiles），无需额外配置
+	access_log {
+		output stdout
+		# 隐私：不记录查询串（URL 可能含用户提交的链接）
+		format console
+	}
+}

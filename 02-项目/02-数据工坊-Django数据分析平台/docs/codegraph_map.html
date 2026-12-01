@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>数据工坊代码图谱</title>
+  <style>
+    :root {
+      --ink: #17233f;
+      --muted: #667085;
+      --line: #d8e1ef;
+      --paper: #f8fafc;
+      --panel: rgba(255,255,255,.86);
+      --blue: #2454a6;
+      --green: #257864;
+      --gold: #a66c12;
+      --red: #b34242;
+      --violet: #6657a8;
+      --cyan: #267c91;
+      --shadow: 0 18px 48px rgba(23,35,63,.11);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: "Microsoft YaHei", "SimSun", sans-serif;
+      background:
+        linear-gradient(135deg, rgba(36,84,166,.08), transparent 38%),
+        linear-gradient(315deg, rgba(37,120,100,.09), transparent 45%),
+        var(--paper);
+    }
+    .shell { display: grid; grid-template-columns: 340px 1fr 360px; min-height: 100vh; }
+    aside, .detail {
+      padding: 26px;
+      background: var(--panel);
+      border-right: 1px solid var(--line);
+      backdrop-filter: blur(12px);
+      overflow: auto;
+      max-height: 100vh;
+    }
+    .detail { border-right: 0; border-left: 1px solid var(--line); }
+    h1 { margin: 0 0 10px; font-size: 28px; letter-spacing: 0; }
+    h2 { margin: 26px 0 12px; font-size: 17px; }
+    p { color: var(--muted); line-height: 1.75; margin: 0 0 14px; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #fff;
+      color: var(--muted);
+      font-size: 12px;
+      margin: 4px 4px 4px 0;
+    }
+    .legend { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+    .legend button, .quick button {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      padding: 10px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      text-align: left;
+      font-weight: 700;
+      transition: transform .18s ease, border-color .18s ease;
+    }
+    .legend button:hover, .quick button:hover { transform: translateY(-1px); border-color: var(--blue); }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 8px; }
+    .canvas-wrap { position: relative; overflow: hidden; }
+    svg { width: 100%; height: 100vh; display: block; }
+    .toolbar {
+      position: absolute;
+      left: 24px;
+      top: 24px;
+      right: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+    .toolbar > div {
+      pointer-events: auto;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .tool {
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,.88);
+      color: var(--ink);
+      border-radius: 8px;
+      padding: 9px 12px;
+      box-shadow: 0 8px 24px rgba(23,35,63,.08);
+      cursor: pointer;
+      font-weight: 700;
+    }
+    .stats {
+      background: rgba(255,255,255,.88);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px 14px;
+      box-shadow: 0 8px 24px rgba(23,35,63,.08);
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .node circle {
+      stroke: #fff;
+      stroke-width: 3;
+      filter: drop-shadow(0 8px 12px rgba(23,35,63,.16));
+      cursor: pointer;
+    }
+    .node text {
+      font-size: 12px;
+      font-weight: 700;
+      fill: var(--ink);
+      paint-order: stroke;
+      stroke: rgba(255,255,255,.86);
+      stroke-width: 4px;
+      stroke-linejoin: round;
+      pointer-events: none;
+    }
+    .link {
+      stroke: rgba(36,84,166,.32);
+      stroke-width: 1.7;
+      marker-end: url(#arrow);
+    }
+    .link.highlight { stroke: var(--red); stroke-width: 3; }
+    .node.dim { opacity: .18; }
+    .link.dim { opacity: .08; }
+    .card {
+      border: 1px solid var(--line);
+      background: #fff;
+      border-radius: 8px;
+      padding: 14px;
+      box-shadow: var(--shadow);
+      margin-bottom: 12px;
+    }
+    .card strong { display: block; margin-bottom: 6px; }
+    .path {
+      font-family: Consolas, "Courier New", monospace;
+      color: #344054;
+      background: #f1f5f9;
+      border-radius: 6px;
+      padding: 8px;
+      overflow-wrap: anywhere;
+      font-size: 12px;
+    }
+    .search {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 11px 12px;
+      font-size: 14px;
+      outline: none;
+      margin: 10px 0 16px;
+    }
+    .quick { display: grid; gap: 8px; }
+    .footer-note { font-size: 12px; color: var(--muted); margin-top: 16px; }
+    @media (max-width: 1100px) {
+      .shell { grid-template-columns: 1fr; }
+      aside, .detail { max-height: none; border: 0; }
+      svg { height: 680px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <aside>
+      <h1>数据工坊代码图谱</h1>
+      <p>基于 CodeGraph 索引整理：48 个 Python 文件、429 个节点、707 条边。适合答辩时快速解释模块、路由、模型、服务和后台管理之间的对应关系。</p>
+      <span class="badge">CodeGraph: OK</span>
+      <span class="badge">Django</span>
+      <span class="badge">SQLite</span>
+      <input id="search" class="search" placeholder="搜索节点：admin / DataFile / clean..." />
+      <h2>类型筛选</h2>
+      <div class="legend" id="legend"></div>
+      <h2>答辩速查</h2>
+      <div class="quick">
+        <button data-focus="admin">后台管理链路</button>
+        <button data-focus="upload">上传与预览链路</button>
+        <button data-focus="analysis">数据分析链路</button>
+        <button data-focus="auth">账号认证链路</button>
+      </div>
+      <p class="footer-note">提示：点击节点可在右侧查看文件位置和说明；拖动画布中的节点可调整布局。</p>
+    </aside>
+
+    <section class="canvas-wrap">
+      <div class="toolbar">
+        <div>
+          <button class="tool" id="reset">重置视图</button>
+          <button class="tool" id="showAll">显示全部</button>
+        </div>
+        <div class="stats" id="stats"></div>
+      </div>
+      <svg id="graph" aria-label="代码图谱"></svg>
+    </section>
+
+    <section class="detail">
+      <h2>节点详情</h2>
+      <div id="detail" class="card">
+        <strong>请选择一个节点</strong>
+        <p>点击图谱中的模块、文件、类或函数，这里会显示它在代码中的位置和答辩说明。</p>
+      </div>
+      <h2>后台管理怎么讲</h2>
+      <div class="card">
+        <strong>入口</strong>
+        <p>后台入口在 config/urls.py 的 admin/ 路由，进入后由 Django Admin 接管。</p>
+      </div>
+      <div class="card">
+        <strong>扩展</strong>
+        <p>apps/workspace/admin.py 通过 get_admin_urls 扩展后台页面：用户管理、上传监控、风险用户、文件记录、操作日志和平台统计。</p>
+      </div>
+      <div class="card">
+        <strong>模板</strong>
+        <p>后台页面模板集中在 templates/admin/control_*.html，导航在 templates/admin/base_site.html。</p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const colors = {
+      app: '#2454a6',
+      file: '#267c91',
+      route: '#a66c12',
+      view: '#257864',
+      service: '#6657a8',
+      model: '#b34242',
+      template: '#6b7280',
+      admin: '#8a4f14',
+      test: '#4d6b2f'
+    };
+
+    const nodes = [
+      {id:'config', label:'config', type:'app', path:'config/', note:'项目配置与总路由入口'},
+      {id:'accounts', label:'accounts', type:'app', path:'apps/accounts/', note:'登录、注册、设置、注销等账号功能'},
+      {id:'workspace', label:'workspace', type:'app', path:'apps/workspace/', note:'文件上传、预览、分析页调度、后台扩展'},
+      {id:'analytics', label:'analytics', type:'app', path:'apps/analytics/', note:'数据清洗、统计、图表和导出'},
+      {id:'templates', label:'templates', type:'app', path:'templates/', note:'前台和后台页面模板'},
+
+      {id:'config_urls', label:'config/urls.py', type:'file', path:'config/urls.py:23', note:'注册 admin/、accounts/ 和主工作台路由'},
+      {id:'settings', label:'settings.py', type:'file', path:'config/settings.py', note:'模板目录、SQLite 数据库、登录跳转等配置'},
+      {id:'admin_route', label:'admin/', type:'route', path:'config/urls.py:23', note:'后台管理入口'},
+      {id:'accounts_route', label:'accounts/', type:'route', path:'config/urls.py:25', note:'账号模块入口'},
+
+      {id:'accounts_views', label:'accounts/views.py', type:'file', path:'apps/accounts/views.py', note:'账号相关视图函数所在文件'},
+      {id:'login_view', label:'login_view', type:'view', path:'apps/accounts/views.py:22', note:'处理登录请求，成功后跳转工作台'},
+      {id:'register_view', label:'register_view', type:'view', path:'apps/accounts/views.py:36', note:'处理注册请求'},
+      {id:'settings_view', label:'settings_view', type:'view', path:'apps/accounts/views.py:51', note:'账号设置页面'},
+      {id:'accounts_templates', label:'accounts templates', type:'template', path:'templates/accounts/', note:'登录、注册、设置页面'},
+
+      {id:'workspace_urls', label:'workspace/urls.py', type:'file', path:'apps/workspace/urls.py:14', note:'工作台、详情、分析、删除等路由'},
+      {id:'workspace_views', label:'workspace/views.py', type:'file', path:'apps/workspace/views.py', note:'用户侧工作台视图'},
+      {id:'dashboard_route', label:'dashboard/', type:'route', path:'apps/workspace/urls.py:16', note:'用户工作台入口'},
+      {id:'detail_route', label:'workspace/<file_id>/', type:'route', path:'apps/workspace/urls.py:19', note:'文件详情与预览'},
+      {id:'analysis_route', label:'workspace/<file_id>/analysis/', type:'route', path:'apps/workspace/urls.py:20', note:'数据分析页面'},
+      {id:'dashboard_view', label:'dashboard_view', type:'view', path:'apps/workspace/views.py:31', note:'处理上传、同名版本、预览构建'},
+      {id:'detail_view', label:'workspace_detail_view', type:'view', path:'apps/workspace/views.py:104', note:'展示文件预览和字段信息'},
+      {id:'analysis_view', label:'workspace_analysis_view', type:'view', path:'apps/workspace/views.py:121', note:'调度清洗、统计、绘图和导出'},
+      {id:'workspace_templates', label:'workspace templates', type:'template', path:'templates/workspace/', note:'首页、工作台、详情、分析页面'},
+
+      {id:'workspace_services', label:'workspace/services.py', type:'service', path:'apps/workspace/services.py', note:'文件识别、读取、预览、审计日志'},
+      {id:'build_preview', label:'build_preview_payload', type:'service', path:'apps/workspace/services.py:158', note:'读取文件并生成前 20 行预览、字段名和类型'},
+      {id:'read_dataframe', label:'read_dataframe', type:'service', path:'apps/workspace/services.py:147', note:'按 csv/xlsx/xls 选择 Pandas 读取方法'},
+      {id:'create_audit', label:'create_upload_audit_log', type:'service', path:'apps/workspace/services.py:127', note:'记录上传状态、风险等级和客户端信息'},
+      {id:'inspect_upload', label:'inspect_upload', type:'service', path:'apps/workspace/services.py:44', note:'检查危险扩展名、MIME、文件头和上传频率'},
+
+      {id:'analytics_services', label:'analytics/services.py', type:'service', path:'apps/analytics/services.py', note:'核心数据分析逻辑'},
+      {id:'clean_dataframe', label:'clean_dataframe', type:'service', path:'apps/analytics/services.py:40', note:'缺失值处理、数值转换、去重'},
+      {id:'normalize_numeric', label:'normalize_numeric_columns', type:'service', path:'apps/analytics/services.py:21', note:'将可转换文本列转为数值列'},
+      {id:'build_statistics', label:'build_statistics', type:'service', path:'apps/analytics/services.py:88', note:'数值统计或分类频次统计'},
+      {id:'build_chart', label:'build_chart', type:'service', path:'apps/analytics/services.py:119', note:'生成柱状图、折线图或饼图'},
+      {id:'build_export', label:'build_export_response', type:'service', path:'apps/analytics/services.py:174', note:'导出 CSV 或 XLSX'},
+
+      {id:'workspace_models', label:'workspace/models.py', type:'file', path:'apps/workspace/models.py', note:'文件、上传审计、管理员操作日志模型'},
+      {id:'DataFile', label:'DataFile', type:'model', path:'apps/workspace/models.py:5', note:'保存上传文件元数据、版本、行列数和字段信息'},
+      {id:'UploadAuditLog', label:'UploadAuditLog', type:'model', path:'apps/workspace/models.py:34', note:'保存上传状态、风险等级、拒绝原因'},
+      {id:'AdminActionLog', label:'AdminActionLog', type:'model', path:'apps/workspace/models.py:90', note:'记录管理员冻结、恢复、审核等操作'},
+      {id:'AnalysisRecord', label:'AnalysisRecord', type:'model', path:'apps/analytics/models.py:6', note:'保存清洗、统计、图表等分析历史'},
+
+      {id:'workspace_admin', label:'workspace/admin.py', type:'admin', path:'apps/workspace/admin.py', note:'后台管理扩展核心文件'},
+      {id:'admin_dashboard_view', label:'admin_dashboard_view', type:'admin', path:'apps/workspace/admin.py:127', note:'后台首页统计和风险概览'},
+      {id:'platform_stats_view', label:'platform_stats_view', type:'admin', path:'apps/workspace/admin.py:173', note:'平台统计页面'},
+      {id:'admin_users_view', label:'admin_users_view', type:'admin', path:'apps/workspace/admin.py:202', note:'用户管理和风险筛选'},
+      {id:'admin_uploads_view', label:'admin_uploads_view', type:'admin', path:'apps/workspace/admin.py:277', note:'上传监控与审核'},
+      {id:'admin_risk_users_view', label:'admin_risk_users_view', type:'admin', path:'apps/workspace/admin.py:314', note:'风险用户汇总'},
+      {id:'admin_files_view', label:'admin_files_view', type:'admin', path:'apps/workspace/admin.py:386', note:'文件记录查询'},
+      {id:'admin_action_logs_view', label:'admin_action_logs_view', type:'admin', path:'apps/workspace/admin.py:407', note:'管理员操作日志'},
+      {id:'admin_toggle_user_view', label:'admin_toggle_user_view', type:'admin', path:'apps/workspace/admin.py:433', note:'冻结或恢复用户'},
+      {id:'get_admin_urls', label:'get_admin_urls', type:'admin', path:'apps/workspace/admin.py:480', note:'把自定义后台页面挂到 Django Admin URL 中'},
+      {id:'admin_templates', label:'admin templates', type:'template', path:'templates/admin/control_*.html', note:'后台控制台、用户、上传、风险、文件、日志页面'},
+
+      {id:'tests', label:'tests', type:'test', path:'apps/*/tests.py', note:'覆盖账号、上传、分析、后台页面等关键流程'},
+      {id:'workspace_tests', label:'WorkspaceFlowTests', type:'test', path:'apps/workspace/tests.py:29', note:'上传成功、版本递增、非法文件、后台页面可访问'},
+      {id:'analytics_tests', label:'Analytics tests', type:'test', path:'apps/analytics/tests.py', note:'清洗、统计、图表、导出测试'}
+    ];
+
+    const links = [
+      ['config','config_urls','contains'], ['config','settings','contains'], ['config_urls','admin_route','route'], ['config_urls','accounts_route','route'],
+      ['accounts_route','accounts_views','include'], ['accounts','accounts_views','contains'], ['accounts_views','login_view','defines'], ['accounts_views','register_view','defines'], ['accounts_views','settings_view','defines'], ['accounts_views','accounts_templates','renders'],
+      ['workspace','workspace_urls','contains'], ['workspace','workspace_views','contains'], ['workspace_urls','dashboard_route','route'], ['workspace_urls','detail_route','route'], ['workspace_urls','analysis_route','route'],
+      ['dashboard_route','dashboard_view','calls'], ['detail_route','detail_view','calls'], ['analysis_route','analysis_view','calls'], ['workspace_views','dashboard_view','defines'], ['workspace_views','detail_view','defines'], ['workspace_views','analysis_view','defines'], ['workspace_views','workspace_templates','renders'],
+      ['dashboard_view','build_preview','calls'], ['dashboard_view','create_audit','calls'], ['detail_view','build_preview','calls'], ['analysis_view','read_dataframe','calls'], ['analysis_view','clean_dataframe','calls'], ['analysis_view','build_statistics','calls'], ['analysis_view','build_chart','calls'], ['analysis_view','build_export','calls'],
+      ['workspace','workspace_services','contains'], ['workspace_services','read_dataframe','defines'], ['workspace_services','build_preview','defines'], ['workspace_services','inspect_upload','defines'], ['workspace_services','create_audit','defines'], ['create_audit','UploadAuditLog','writes'], ['inspect_upload','UploadAuditLog','uses'],
+      ['analytics','analytics_services','contains'], ['analytics_services','normalize_numeric','defines'], ['analytics_services','clean_dataframe','defines'], ['analytics_services','build_statistics','defines'], ['analytics_services','build_chart','defines'], ['analytics_services','build_export','defines'], ['clean_dataframe','normalize_numeric','calls'],
+      ['workspace','workspace_models','contains'], ['workspace_models','DataFile','defines'], ['workspace_models','UploadAuditLog','defines'], ['workspace_models','AdminActionLog','defines'], ['analytics','AnalysisRecord','defines'], ['AnalysisRecord','DataFile','foreign key'], ['DataFile','UploadAuditLog','related'], ['DataFile','AnalysisRecord','related'],
+      ['workspace','workspace_admin','contains'], ['admin_route','workspace_admin','extends'], ['workspace_admin','admin_dashboard_view','defines'], ['workspace_admin','platform_stats_view','defines'], ['workspace_admin','admin_users_view','defines'], ['workspace_admin','admin_uploads_view','defines'], ['workspace_admin','admin_risk_users_view','defines'], ['workspace_admin','admin_files_view','defines'], ['workspace_admin','admin_action_logs_view','defines'], ['workspace_admin','admin_toggle_user_view','defines'], ['workspace_admin','get_admin_urls','defines'], ['get_admin_urls','admin_dashboard_view','registers'], ['get_admin_urls','platform_stats_view','registers'], ['get_admin_urls','admin_users_view','registers'], ['get_admin_urls','admin_uploads_view','registers'], ['get_admin_urls','admin_risk_users_view','registers'], ['get_admin_urls','admin_files_view','registers'], ['get_admin_urls','admin_action_logs_view','registers'], ['get_admin_urls','admin_toggle_user_view','registers'], ['workspace_admin','admin_templates','renders'], ['admin_users_view','UploadAuditLog','aggregates'], ['admin_uploads_view','UploadAuditLog','queries'], ['admin_action_logs_view','AdminActionLog','queries'], ['admin_toggle_user_view','AdminActionLog','writes'],
+      ['templates','accounts_templates','contains'], ['templates','workspace_templates','contains'], ['templates','admin_templates','contains'],
+      ['tests','workspace_tests','contains'], ['tests','analytics_tests','contains'], ['workspace_tests','dashboard_view','tests'], ['workspace_tests','admin_users_view','tests'], ['analytics_tests','clean_dataframe','tests'], ['analytics_tests','build_chart','tests']
+    ].map(([source,target,label]) => ({source,target,label}));
+
+    const groups = [...new Set(nodes.map(n => n.type))];
+    const legend = document.getElementById('legend');
+    let activeType = null;
+    groups.forEach(type => {
+      const b = document.createElement('button');
+      b.innerHTML = `<span class="dot" style="background:${colors[type]}"></span>${type}`;
+      b.onclick = () => { activeType = activeType === type ? null : type; applyFilters(); };
+      legend.appendChild(b);
+    });
+
+    const svg = document.getElementById('graph');
+    const detail = document.getElementById('detail');
+    const stats = document.getElementById('stats');
+    const width = () => svg.clientWidth || 900;
+    const height = () => svg.clientHeight || 700;
+    stats.textContent = `${nodes.length} 节点 / ${links.length} 关系`;
+
+    const ns = 'http://www.w3.org/2000/svg';
+    function el(name, attrs = {}) {
+      const node = document.createElementNS(ns, name);
+      Object.entries(attrs).forEach(([k,v]) => node.setAttribute(k, v));
+      return node;
+    }
+
+    const defs = el('defs');
+    const marker = el('marker', {id:'arrow', markerWidth:'9', markerHeight:'9', refX:'8', refY:'3', orient:'auto', markerUnits:'strokeWidth'});
+    marker.appendChild(el('path', {d:'M0,0 L0,6 L8,3 z', fill:'rgba(36,84,166,.42)'}));
+    defs.appendChild(marker);
+    svg.appendChild(defs);
+    const linkLayer = el('g');
+    const nodeLayer = el('g');
+    svg.append(linkLayer, nodeLayer);
+
+    const nodeMap = new Map(nodes.map(n => [n.id, n]));
+    links.forEach(l => { l.sourceNode = nodeMap.get(l.source); l.targetNode = nodeMap.get(l.target); });
+
+    function seedPositions() {
+      const cols = {app: .12, file: .30, route: .44, view: .56, service: .68, model: .82, admin: .58, template: .78, test: .30};
+      const buckets = {};
+      nodes.forEach(n => (buckets[n.type] ||= []).push(n));
+      Object.entries(buckets).forEach(([type, arr]) => {
+        arr.forEach((n, i) => {
+          n.x = width() * (cols[type] || .5) + ((i % 2) * 36 - 18);
+          n.y = 120 + i * Math.max(42, (height() - 220) / Math.max(arr.length, 1));
+        });
+      });
+    }
+
+    let linkEls = [], nodeEls = [];
+    function render() {
+      linkLayer.innerHTML = '';
+      nodeLayer.innerHTML = '';
+      linkEls = links.map(l => {
+        const line = el('line', {class:'link'});
+        line.dataset.source = l.source;
+        line.dataset.target = l.target;
+        linkLayer.appendChild(line);
+        return line;
+      });
+      nodeEls = nodes.map(n => {
+        const g = el('g', {class:'node', tabindex:'0'});
+        g.dataset.id = n.id;
+        g.dataset.type = n.type;
+        const c = el('circle', {r: n.type === 'app' ? 18 : 13, fill: colors[n.type] || '#888'});
+        const t = el('text', {x: 20, y: 4});
+        t.textContent = n.label;
+        g.append(c,t);
+        g.addEventListener('click', () => selectNode(n.id));
+        nodeLayer.appendChild(g);
+        return g;
+      });
+      tick();
+    }
+
+    function tick() {
+      linkEls.forEach((line, i) => {
+        const l = links[i];
+        line.setAttribute('x1', l.sourceNode.x);
+        line.setAttribute('y1', l.sourceNode.y);
+        line.setAttribute('x2', l.targetNode.x);
+        line.setAttribute('y2', l.targetNode.y);
+      });
+      nodeEls.forEach((g, i) => {
+        const n = nodes[i];
+        g.setAttribute('transform', `translate(${n.x},${n.y})`);
+      });
+    }
+
+    function simulate(iterations = 180) {
+      for (let k = 0; k < iterations; k++) {
+        for (const l of links) {
+          const a = l.sourceNode, b = l.targetNode;
+          const dx = b.x - a.x, dy = b.y - a.y;
+          const dist = Math.max(1, Math.hypot(dx, dy));
+          const target = 135;
+          const force = (dist - target) * 0.003;
+          const fx = dx / dist * force, fy = dy / dist * force;
+          a.x += fx; a.y += fy; b.x -= fx; b.y -= fy;
+        }
+        for (let i = 0; i < nodes.length; i++) {
+          for (let j = i + 1; j < nodes.length; j++) {
+            const a = nodes[i], b = nodes[j];
+            const dx = b.x - a.x, dy = b.y - a.y;
+            const dist = Math.max(1, Math.hypot(dx, dy));
+            if (dist < 72) {
+              const f = (72 - dist) * 0.012;
+              const fx = dx / dist * f, fy = dy / dist * f;
+              a.x -= fx; a.y -= fy; b.x += fx; b.y += fy;
+            }
+          }
+        }
+        nodes.forEach(n => {
+          n.x = Math.min(width() - 120, Math.max(70, n.x));
+          n.y = Math.min(height() - 60, Math.max(86, n.y));
+        });
+      }
+      tick();
+    }
+
+    function selectNode(id) {
+      const n = nodeMap.get(id);
+      const connected = new Set([id]);
+      links.forEach(l => {
+        if (l.source === id) connected.add(l.target);
+        if (l.target === id) connected.add(l.source);
+      });
+      nodeEls.forEach(g => g.classList.toggle('dim', !connected.has(g.dataset.id)));
+      linkEls.forEach(line => {
+        const hit = line.dataset.source === id || line.dataset.target === id;
+        line.classList.toggle('highlight', hit);
+        line.classList.toggle('dim', !hit);
+      });
+      const ins = links.filter(l => l.target === id).map(l => nodeMap.get(l.source).label);
+      const outs = links.filter(l => l.source === id).map(l => nodeMap.get(l.target).label);
+      detail.innerHTML = `
+        <strong>${n.label}</strong>
+        <p>${n.note}</p>
+        <div class="path">${n.path}</div>
+        <p style="margin-top:12px"><b>类型：</b>${n.type}</p>
+        <p><b>上游：</b>${ins.length ? ins.join('、') : '无'}</p>
+        <p><b>下游：</b>${outs.length ? outs.join('、') : '无'}</p>
+      `;
+    }
+
+    function applyFilters() {
+      const q = document.getElementById('search').value.trim().toLowerCase();
+      const visible = new Set(nodes.filter(n => (!activeType || n.type === activeType) && (!q || (n.label + n.path + n.note).toLowerCase().includes(q))).map(n => n.id));
+      nodeEls.forEach(g => g.classList.toggle('dim', !visible.has(g.dataset.id)));
+      linkEls.forEach(line => line.classList.toggle('dim', !(visible.has(line.dataset.source) && visible.has(line.dataset.target))));
+    }
+
+    function focusPreset(name) {
+      const sets = {
+        admin: ['admin_route','workspace_admin','get_admin_urls','admin_dashboard_view','platform_stats_view','admin_users_view','admin_uploads_view','admin_risk_users_view','admin_files_view','admin_action_logs_view','admin_toggle_user_view','AdminActionLog','UploadAuditLog','admin_templates'],
+        upload: ['dashboard_route','dashboard_view','DataFile','build_preview','read_dataframe','create_audit','inspect_upload','UploadAuditLog','workspace_templates'],
+        analysis: ['analysis_route','analysis_view','clean_dataframe','normalize_numeric','build_statistics','build_chart','build_export','AnalysisRecord','analytics_services'],
+        auth: ['accounts_route','accounts_views','login_view','register_view','settings_view','accounts_templates']
+      };
+      const keep = new Set(sets[name]);
+      nodeEls.forEach(g => g.classList.toggle('dim', !keep.has(g.dataset.id)));
+      linkEls.forEach(line => line.classList.toggle('dim', !(keep.has(line.dataset.source) && keep.has(line.dataset.target))));
+    }
+
+    document.getElementById('search').addEventListener('input', applyFilters);
+    document.getElementById('reset').onclick = () => { seedPositions(); simulate(160); };
+    document.getElementById('showAll').onclick = () => { activeType = null; document.getElementById('search').value=''; nodeEls.forEach(g => g.classList.remove('dim')); linkEls.forEach(l => l.classList.remove('dim','highlight')); };
+    document.querySelectorAll('[data-focus]').forEach(b => b.onclick = () => focusPreset(b.dataset.focus));
+
+    let dragging = null;
+    svg.addEventListener('pointerdown', e => {
+      const g = e.target.closest && e.target.closest('.node');
+      if (!g) return;
+      dragging = nodeMap.get(g.dataset.id);
+      svg.setPointerCapture(e.pointerId);
+    });
+    svg.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      const rect = svg.getBoundingClientRect();
+      dragging.x = e.clientX - rect.left;
+      dragging.y = e.clientY - rect.top;
+      tick();
+    });
+    svg.addEventListener('pointerup', () => dragging = null);
+
+    seedPositions();
+    render();
+    simulate();
+  </script>
+</body>
+</html>

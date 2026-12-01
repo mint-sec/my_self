@@ -1,0 +1,64 @@
+﻿{% extends "admin/base_site.html" %}
+
+{% block admin_page_content %}
+<section class="control-page">
+  <article class="control-hero">
+    <div>
+      <div class="eyebrow">File Records</div>
+      <h1>文件记录</h1>
+      <p>只查看文件归属、类型、行列数和版本等元信息，不提供文件内容预览。</p>
+    </div>
+  </article>
+
+  <form method="get" class="control-filter-bar">
+    <label>
+      <span>搜索</span>
+      <input type="search" name="q" value="{{ query }}" placeholder="用户名或文件名">
+    </label>
+    <label>
+      <span>文件类型</span>
+      <select name="file_type">
+        <option value="">全部</option>
+        {% for value, label in file_types %}
+        <option value="{{ value }}" {% if file_type == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button type="submit" class="btn btn-primary">筛选</button>
+    <a class="btn btn-ghost" href="{% url 'admin:control_files' %}">清空</a>
+  </form>
+
+  <div class="control-table-wrap">
+    <table class="control-table">
+      <thead>
+        <tr>
+          <th>文件</th>
+          <th>所属用户</th>
+          <th>类型</th>
+          <th>规模</th>
+          <th>版本</th>
+          <th>上传时间</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in files %}
+        <tr>
+          <td>
+            <strong>{{ item.original_name }}</strong>
+            <span>{{ item.note|default:"无备注" }}</span>
+          </td>
+          <td>{{ item.user.username }}</td>
+          <td>{{ item.file_type|upper }}</td>
+          <td>{{ item.row_count }} 行 · {{ item.col_count }} 列</td>
+          <td>v{{ item.version }}</td>
+          <td>{{ item.uploaded_at|date:"Y-m-d H:i" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6">暂无文件记录。</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+

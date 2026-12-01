@@ -1,0 +1,75 @@
+﻿{% extends "admin/base.html" %}
+{% load i18n static %}
+
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | 数据工坊后台{% endblock %}
+
+{% block extrastyle %}{{ block.super }}{% endblock %}
+
+{% block responsive %}
+{{ block.super }}
+<link rel="stylesheet" href="{% static 'css/admin_theme.css' %}">
+{% endblock %}
+
+{% block branding %}
+<div class="admin-brand">
+  <h1><a href="{% url 'admin:index' %}">数据工坊后台</a></h1>
+  <p>Minimal Control Center</p>
+</div>
+{% endblock %}
+
+{% block usertools %}
+{% if has_permission %}
+  <div id="user-tools">
+    <span>当前用户：<strong>{% firstof user.get_short_name user.get_username %}</strong></span>
+    <a href="{% url 'workspace:home' %}">返回主站</a>
+    <a href="{% url 'admin:password_change' %}">修改密码</a>
+  <form id="logout-form" method="post" action="{% url 'admin:logout' %}">
+    {% csrf_token %}
+    <button type="submit">退出后台</button>
+  </form>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block nav-global %}{% endblock %}
+
+{% block nav-breadcrumbs %}{% endblock %}
+
+{% block content_title %}{% endblock %}
+{% block content_subtitle %}{% endblock %}
+
+{% block nav-sidebar %}
+{% if has_permission %}
+<aside class="admin-sidebar" aria-label="后台导航">
+  <div class="admin-sidebar-panel">
+    <div class="admin-sidebar-eyebrow">Control Panel</div>
+    <nav class="admin-topnav">
+      <a href="{% url 'admin:index' %}">总览</a>
+      <a href="{% url 'admin:control_users' %}">用户管理</a>
+      <a href="{% url 'admin:control_uploads' %}">上传监控</a>
+      <a href="{% url 'admin:control_risk_users' %}">风险用户</a>
+      <a href="{% url 'admin:control_files' %}">文件记录</a>
+      <a href="{% url 'admin:control_action_logs' %}">操作日志</a>
+      <a href="{% url 'admin:platform_stats' %}">平台统计</a>
+    </nav>
+  </div>
+</aside>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+{% if not is_popup %}
+<div class="admin-content-shell">
+  <div class="breadcrumbs admin-current-path">
+    {% block breadcrumbs %}
+    <span><a href="{% url 'admin:index' %}">首页</a>{% if title %} › {{ title }}{% endif %}</span>
+    {% endblock %}
+  </div>
+  <div class="admin-content-body">
+    {% block admin_page_content %}{{ block.super }}{% endblock %}
+  </div>
+</div>
+{% else %}
+  {% block admin_popup_content %}{{ block.super }}{% endblock %}
+{% endif %}
+{% endblock %}

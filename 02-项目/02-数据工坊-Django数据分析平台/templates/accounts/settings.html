@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}账号设置 - 数据工坊{% endblock %}
+{% block content %}
+<section class="settings-shell">
+  <article class="card settings-card">
+    <div class="eyebrow">Account</div>
+    <h1 class="title settings-title">账号设置</h1>
+
+    <div class="settings-grid">
+      <section class="settings-panel">
+        <h2>基本信息</h2>
+        <div class="settings-meta">
+          <div class="settings-meta-item">
+            <strong>用户名</strong>
+            <span>{{ request.user.username }}</span>
+          </div>
+          <div class="settings-meta-item">
+            <strong>邮箱</strong>
+            <span>{{ request.user.email|default:"暂未填写" }}</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="settings-panel settings-panel-danger">
+        <h2>危险操作</h2>
+        <p class="muted">注销后当前账号会被停用，数据仍然保留。</p>
+        <form action="{% url 'accounts:deactivate' %}" method="post">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-danger" onclick="return confirm('该操作不可撤销，确认注销账号吗？');">确认注销账号</button>
+        </form>
+      </section>
+    </div>
+  </article>
+</section>
+{% endblock %}

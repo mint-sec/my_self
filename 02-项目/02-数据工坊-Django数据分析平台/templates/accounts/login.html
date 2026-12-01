@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}登录 - 数据工坊{% endblock %}
+{% block content %}
+<section class="auth-shell">
+  <article class="card auth-card">
+    <div class="eyebrow">Sign In</div>
+    <h1 class="title auth-title">登录你的数据工坊</h1>
+    <p class="muted auth-copy">登录后可以进入工作台，继续上传、整理和分析你的数据文件。</p>
+
+    <form method="post" class="auth-form">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+      <div class="form-errors">{{ form.non_field_errors }}</div>
+      {% endif %}
+      {% for field in form %}
+      <div class="form-field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}
+        <small class="field-help">{{ field.help_text|safe }}</small>
+        {% endif %}
+        {% if field.errors %}
+        <div class="field-error">{{ field.errors|join:" " }}</div>
+        {% endif %}
+      </div>
+      {% endfor %}
+      <input type="hidden" name="next" value="{{ request.GET.next|default:'' }}">
+      <button type="submit" class="btn btn-primary btn-block">登录并进入仪表盘</button>
+    </form>
+
+    <p class="auth-footnote">还没有账号？<a href="{% url 'accounts:register' %}">立即注册</a></p>
+  </article>
+</section>
+{% endblock %}
